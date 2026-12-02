@@ -194,6 +194,7 @@ public sealed class SetupImportService(ISpcRepository repository)
             };
             clone["PhaseMatrixSampleSizeProvided"] = PhaseFieldValue(row, phase, "Sample Size") != "" ? "true" : "false";
             CopyPhaseValue(row, clone, phase, "SampleSize", "Sample Size");
+            CopyPhaseValue(row, clone, phase, "PhysicalSampleSize", "Physical Sample Size");
             CopyPhaseValue(row, clone, phase, "FrequencyType", "Frequency Type");
             CopyPhaseValue(row, clone, phase, "FrequencyValue", "Frequency");
             CopyPhaseValue(row, clone, phase, "FirstDueValue", "First Due");
@@ -375,6 +376,8 @@ public sealed class SetupImportService(ISpcRepository repository)
         NormalizeImportedDecimalText(normalized, "Nominal", "LSL", "USL", "LCL", "UCL");
         CopyAlias(normalized, "UnitOfMeasure", "UOM", "Unit", "Units");
         CopyAlias(normalized, "SampleSize", "Sample Size");
+        CopyAlias(normalized, "PhysicalSampleSize", "Physical Sample Size");
+        CopyAlias(normalized, "SampleLayout", "Sample Layout");
         CopyAlias(normalized, "FrequencyType", "Frequency Type");
         CopyAlias(normalized, "FrequencyValue", "FrequencyQty", "Frequency Value", "Frequency");
         CopyAlias(normalized, "FirstDueValue", "First Due", "FirstDue", "FirstDueQty", "First Due Qty", "First Due Quantity");
@@ -784,6 +787,12 @@ public sealed class SetupImportService(ISpcRepository repository)
         {
             errors.Add($"Row {rowNumber}: SampleSize must be greater than zero.");
         }
+        if (!string.IsNullOrWhiteSpace(row.GetValueOrDefault("PhysicalSampleSize")) &&
+            (!int.TryParse(row["PhysicalSampleSize"], out var physicalSize) || physicalSize <= 0))
+            errors.Add($"Row {rowNumber}: PhysicalSampleSize must be greater than zero when provided.");
+        if (!string.IsNullOrWhiteSpace(row.GetValueOrDefault("SampleLayout")) &&
+            row["SampleLayout"] is not ("FrontBack" or "LowerUpper"))
+            errors.Add($"Row {rowNumber}: Invalid SampleLayout.");
         var hasFrequencyType = Enum.TryParse<FrequencyType>(row.GetValueOrDefault("FrequencyType"), true, out var frequencyType);
         if (!hasFrequencyType)
         {
@@ -1008,6 +1017,8 @@ public sealed class SetupImportService(ISpcRepository repository)
             characteristic.InspectionMethod = row.GetValueOrDefault("InspectionMethod")?.Trim() ?? "";
         }
 
+        if (row.TryGetValue("SampleLayout", out var sampleLayout))
+            characteristic.SampleLayout = string.IsNullOrWhiteSpace(sampleLayout) ? null : sampleLayout.Trim();
         UpsertSpecLimit(row, characteristic);
         UpsertPlan(row, characteristic);
         if (characteristic.Type == CharacteristicType.Variable)
@@ -1069,6 +1080,7 @@ public sealed class SetupImportService(ISpcRepository repository)
                 Lsl = PlanLsl(row, characteristic),
                 Usl = PlanUsl(row, characteristic),
                 SampleSize = ImportedSampleSize(row, characteristic),
+                PhysicalSampleSize = ImportedPhysicalSampleSize(row),
                 DisplayOrder = OptionalInt(row, "DisplayOrder", repository.InspectionPlans.Count(item => item.CharacteristicId == characteristic.Id)),
                 AlertRuleSet = row["AlertRuleSet"].Trim(),
                 Frequency = BuildFrequency(row)
@@ -1081,6 +1093,7 @@ public sealed class SetupImportService(ISpcRepository repository)
         plan.Lsl = PlanLsl(row, characteristic);
         plan.Usl = PlanUsl(row, characteristic);
         plan.SampleSize = ImportedSampleSize(row, characteristic);
+        if (row.ContainsKey("PhysicalSampleSize")) plan.PhysicalSampleSize = ImportedPhysicalSampleSize(row);
         plan.DisplayOrder = OptionalInt(row, "DisplayOrder", plan.DisplayOrder);
         plan.AlertRuleSet = row["AlertRuleSet"].Trim();
         plan.Frequency = BuildFrequency(row);
@@ -1090,6 +1103,9 @@ public sealed class SetupImportService(ISpcRepository repository)
     {
         return characteristic.Type == CharacteristicType.Attribute ? 1 : int.Parse(row["SampleSize"]);
     }
+
+    private static int? ImportedPhysicalSampleSize(IReadOnlyDictionary<string, string> row) =>
+        int.TryParse(row.GetValueOrDefault("PhysicalSampleSize"), out var count) && count > 0 ? count : null;
 
     private static decimal? PlanNominal(IReadOnlyDictionary<string, string> row, Characteristic characteristic)
     {

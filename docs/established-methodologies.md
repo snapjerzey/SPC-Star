@@ -53,12 +53,14 @@ The current 1.4.8 preparation and preflight scripts are:
 - `C:\dev\SPCStar\.tmp\prepare-pilot-update-1.4.8.ps1`
 - `C:\dev\SPCStar\.tmp\test-pilot-update-preflight-1.4.8.ps1`
 
-For 1.4.8, approved configuration changes are supplied in private manifests in
-`maintenance`, not in GitHub. The existing stopped-server correction step applies
-them by part, operation, variable and phase. Preflight accepts the previous or
-already-updated value; a conflicting pilot edit is rejected without saving.
-Test older/current copies, repeat application, conflicts and protected-record
-preservation before delivery. Do not replace this with a full workbook import.
+For the approved 1.4.8 software and parts/inspection update, use the saved
+stopped-server `--maintenance-import-workbook` procedure. Package the current
+workbook under `imports` and apply it automatically after backing up/replacing
+the application, before starting the service. This intentionally updates the
+parts/inspection setup. Do not add a comparison tool, delta manifest or
+old-value-matching preflight. Do not import users unless separately requested.
+Verify the workbook retains layout, physical quantities and reading counts;
+test the import on database copies and verify protected operational records.
 
 Release-specific corrections belong in that release's IT instructions and verification record. They are not automatic requirements for every later update.
 
@@ -83,7 +85,7 @@ robocopy <verified-source-folder> <verified-destination-folder> /MIR /NFL /NDL /
 8. Confirm the USB application version and IT instructions agree.
 9. Report readiness only after copying and verification finish successfully.
 
-The 1.4.8 package uses these subfolders: `app`, `maintenance`, `reference`, and `SOPs`. The established USB package path is `D:\SPCstar`; verify the drive on each visit. Its delivery script is `C:\dev\SPCStar\.tmp\deliver-pilot-update-1.4.8.ps1`; it backs up and verifies the previous package, mirrors those four folders, copies root support files and verifies the exact final file list and every hash.
+The 1.4.8 revision 3 package uses `app`, `imports`, `reference`, and `SOPs`. The obsolete comparison-tool `maintenance` folder must not remain. The established USB package path is `D:\SPCstar`; verify the drive on each visit. Its delivery script is `C:\dev\SPCStar\.tmp\deliver-pilot-update-1.4.8.ps1`; it backs up and verifies the previous package, mirrors the approved folders, removes only the identified obsolete folder after backup, copies root support files and verifies the exact final file list and every hash.
 
 Preparing the USB must not stop or modify the running local server.
 

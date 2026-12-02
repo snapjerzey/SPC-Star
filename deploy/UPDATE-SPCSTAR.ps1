@@ -15,6 +15,7 @@ $BackupRoot = Join-Path $InstallRoot "backups"
 $LogRoot = Join-Path $InstallRoot "logs"
 $ArchiveRoot = Join-Path $DataRoot "archives"
 $QuarantineRoot = Join-Path $InstallRoot "quarantine"
+$ImportWorkbook = Join-Path $PackageRoot "imports\01 - SPC-Star Parts Inspections Materials Import - LATEST.xlsx"
 $CompleteMarker = Join-Path $InstallRoot "UPDATE-COMPLETE.txt"
 $AppLog = Join-Path $LogRoot "spcstar.log"
 
@@ -106,14 +107,23 @@ function Test-SpcStarUpdateTarget {
     }
 }
 
+function Import-SpcStarSetupWorkbook {
+    param(
+        [Parameter(Mandatory = $true)][string]$WorkbookPath,
+        [Parameter(Mandatory = $true)][string]$ExecutablePath,
+        [Parameter(Mandatory = $true)][string]$DatabasePath
+    )
+    & $ExecutablePath --maintenance-import-workbook $WorkbookPath --SPCStar:DatabasePath $DatabasePath
+    if ($LASTEXITCODE -ne 0) { throw "Local setup workbook update failed. The server remains stopped; keep the pre-update backup." }
+}
+
 Write-Host "Updating SPC-Star."
 
 if (-not (Test-Path -LiteralPath (Join-Path $SourceApp "SPCStar.Api.exe"))) {
     throw "Missing app package: $SourceApp"
 }
-$ConfigurationCorrection = Join-Path $PackageRoot 'maintenance\maintenance.exe'
-if (-not (Test-Path -LiteralPath $ConfigurationCorrection -PathType Leaf)) {
-    throw 'Missing approved configuration correction tool. Nothing has been stopped or changed.'
+if (-not (Test-Path -LiteralPath $ImportWorkbook -PathType Leaf)) {
+    throw 'Missing setup workbook. Nothing has been stopped or changed.'
 }
 $ExpectedVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $SourceApp 'SPCStar.Api.dll')).ProductVersion
 if (-not $ExpectedVersion) { throw 'The package software version is missing.' }
@@ -124,11 +134,6 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 
 $serviceNamesToRemove = @($ServiceName, "SPC-Star", "SPC-Star Server") | Select-Object -Unique
 Test-SpcStarUpdateTarget -InstallApp $InstallApp -DataRoot $DataRoot -ServiceNames $serviceNamesToRemove
-if (-not (Test-Path -LiteralPath (Join-Path $PackageRoot 'maintenance\corrections.json') -PathType Leaf)) {
-    throw 'Missing correction manifest. Nothing has been stopped or changed.'
-}
-& $ConfigurationCorrection (Join-Path $DataRoot 'spcstar.db') $Port --check
-if ($LASTEXITCODE -ne 0) { throw 'Configuration preflight failed. Nothing has been stopped or changed.' }
 New-Item -ItemType Directory -Force -Path $BackupRoot, $LogRoot, $ArchiveRoot, $QuarantineRoot | Out-Null
 
 foreach ($name in $serviceNamesToRemove) {
@@ -199,6 +204,7 @@ if ($copyCode -gt 7) {
 
 $installedExe = Join-Path $InstallApp "SPCStar.Api.exe"
 
+Import-SpcStarSetupWorkbook -WorkbookPath $ImportWorkbook -ExecutablePath $installedExe -DatabasePath (Join-Path $DataRoot 'spcstar.db')
 
 function Quote-ServiceArgument {
     param([string]$Value)
@@ -223,10 +229,6 @@ if (-not (Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContin
 New-Service -Name $ServiceName -DisplayName "SPC-Star" -BinaryPathName $binaryPath -StartupType Automatic | Out-Null
 & sc.exe failure $ServiceName reset= 60 actions= restart/60000/restart/60000/restart/60000 | Out-Null
 
-& $ConfigurationCorrection (Join-Path $DataRoot 'spcstar.db') $Port
-if ($LASTEXITCODE -ne 0) {
-    throw 'Approved configuration correction failed. Retain the error and pre-update backup; the service has not been started.'
-}
 Start-Service -Name $ServiceName
 Wait-SpcStarReady -Port $Port -ServiceName $ServiceName -AppLog $AppLog
 $runningVersion = (Invoke-RestMethod -Uri "http://localhost:$Port/health").version
@@ -241,8 +243,8 @@ Completed: $(Get-Date -Format s)
 App: $InstallApp
 Data preserved: $DataRoot
 Backup: $preUpdateBackup
-Setup workbook imported: False. Targeted 1.4.8 configuration corrections applied.
-Users, passwords, machines and history preserved. Only approved configuration corrections applied; see IT-READ-ME.txt.
+Setup workbook imported: True. Bundled parts and inspection configuration applied.
+Users, passwords, permissions, machines and inspection history preserved. No user import performed.
 Server URL: http://localhost:$Port/
 Windows service: $ServiceName
 "@ | Set-Content -LiteralPath $CompleteMarker -Encoding ASCII

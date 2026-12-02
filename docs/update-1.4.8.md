@@ -14,8 +14,10 @@ Prepared December 2, 2026.
 - Improve chart labels, hover values and specification-limit visibility.
 - Clarify lock clearing, phase ordering, password Caps Lock warnings and tool labels.
 
-The private deployment package contains the approved configuration corrections
-and a reference workbook. Neither is distributed through this repository.
+The private deployment package applies the approved inspection workbook using
+the established stopped-server workbook-import procedure. No comparison tool,
+delta manifest or old-value-matching preflight is used. Company workbooks are
+not distributed through this repository.
 The established Windows-service update process and backup workflow are retained.
 Pilot acceptance testing is still required after installation.
 

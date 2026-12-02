@@ -74,7 +74,7 @@ test('QA SOPs cover current review, rule configuration and maintenance controls'
     const body = html.slice(start, html.indexOf('</div>', start));
     for (const term of ['Part Quality', 'Ledger', 'Job Notes', 'Top Issues', 'Export XLSX',
       'Cp/Cpk', 'Pp/Ppk', 'Save Custom Protocol', 'Directional Drift', 'Near Specification Limits',
-      'Repeated Near-Limit Inspections', 'Normal completed inspections before OK', 'Save Part Inspection',
+      'Repeated Near-Limit Samples', 'Normal samples before OK', 'Save Part Inspection',
       'Save User', 'Save Machine', 'Edit Lot', 'Admin', 'Notes', 'Replied by', 'Send Response',
       'Change History', 'Show Changes', 'Export CSV', 'QA - Read only']) {
       assert.ok(body.includes(term), `${id}: missing ${term}`);
@@ -86,8 +86,16 @@ test('all SOPs cover actual counter offsets and session recovery without automat
   for (const id of sections) {
     const start = html.indexOf(`<div id="${id}"`);
     const body = html.slice(start, html.indexOf('</div>', start));
-    for (const term of ['October 21, 2026', 'Sign In Required', '2,100', '4,100', '8,100'].filter(term => !term.startsWith('October') || id.endsWith('EnglishBody'))) {
+    for (const term of ['November 24, 2026', 'Sign In Required', '2,100', '4,100', '8,100'].filter(term => !term.startsWith('November') || id.endsWith('EnglishBody'))) {
       assert.ok(body.includes(term), `${id}: missing ${term}`);
     }
+  }
+});
+
+test('all SOPs cover first drilled serial entry, persistent upstream job data and own-counter correction', () => {
+  for (const id of sections) {
+    const start=html.indexOf(`<div id="${id}"`),body=html.slice(start,html.indexOf('</div>',start));
+    for(const term of ['Serial Number / Box Number','NM Job #','Polisher Job #','Edit Machine Count','Save Count'])assert.ok(body.includes(term),`${id}: missing ${term}`);
+    assert.doesNotMatch(body,/late inspection or Coil Change does not move|Late or extra inspections and Coil Change do not shift/);
   }
 });

@@ -43,7 +43,8 @@ test('Saved lots are shown beside the material and replacement input is optional
  const rows={innerHTML:''};const c=vm.createContext({state:{snapshot:{partMaterialFields:[field],partJobDataFields:[]}},$:()=>rows,currentMaterialLot:()=>issue,escapeHtml:x=>String(x),MAX_LOT_NUMBER_LENGTH:20});
  const start=source.indexOf('function renderConfiguredMaterialFields('),end=source.indexOf('\nfunction ',start+1);vm.runInContext(source.slice(start,end),c);c.renderConfiguredMaterialFields({partNum:'61033',inspectionPhase:'Setup'});
  assert.match(rows.innerHTML,/Current lot: <strong>1<\/strong>/);
- assert.match(rows.innerHTML,/<div class="material-field-heading">\s*<h3>[\s\S]*?<\/h3>\s*<p class="current-material-lot"[^>]*>Current lot: <strong>1<\/strong><\/p>\s*<\/div>\s*<label>/);
+ assert.match(rows.innerHTML,/<div class="material-field-heading">\s*<h3>[\s\S]*?<\/h3>\s*<\/div>\s*<label>/);
+ assert.match(rows.innerHTML,/<div class="material-lot-field">\s*<p class="current-material-lot"[^>]*>Current lot: <strong>1<\/strong><\/p>\s*<label>\s*New lot number\s*<input id="material-lot-0"/);
  assert.doesNotMatch(rows.innerHTML,/<input[^>]*class="material-lot-input"[^>]*required/);
  assert.match(rows.innerHTML,/<option value="Material change" selected>/);
 });

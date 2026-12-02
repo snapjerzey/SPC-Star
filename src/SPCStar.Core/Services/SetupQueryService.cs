@@ -31,8 +31,11 @@ public sealed record InspectionPlanSetupDto(
     FrequencyUnit FrequencyUnit,
     int? FirstDueValue,
     string AlertRuleSet,
-    IReadOnlyList<string>? GagePinDiameters = null)
+    IReadOnlyList<string>? GagePinDiameters = null,
+    string? SampleLayout = null,
+    int? PhysicalSampleSize = null)
 {
+    public string? NominalText => Nominal?.ToString(CultureInfo.InvariantCulture);
     public string? LslText => Lsl?.ToString(CultureInfo.InvariantCulture);
     public string? UslText => Usl?.ToString(CultureInfo.InvariantCulture);
 }
@@ -174,7 +177,7 @@ public sealed class SetupQueryService(ISpcRepository repository)
                 plan.Frequency.Unit,
                 plan.Frequency.FirstDueValue,
                 plan.AlertRuleSet,
-                PinDiameters(part, characteristic));
+                PinDiameters(part, characteristic), characteristic.SampleLayout, plan.PhysicalSampleSize);
 
         return query.ToArray();
     }

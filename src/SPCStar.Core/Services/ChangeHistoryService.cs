@@ -91,6 +91,9 @@ public sealed class ChangeHistoryService(ISpcRepository repository)
         if (target?.Type == "MachineCounter" && repository.JobPhaseCompletions.FirstOrDefault(item=>item.Id==target.Id) is { } completion)
             Add($"correction:{completion.Id}", "Inspection Corrections", $"Job {completion.JobNum} / Machine Counter", new { completion.MachineCounter },
                 completion.PartNum, $"{completion.ProcessCode} {completion.OperationSeq}", completion.InspectionPhase);
+        if (target?.Type == "FailedMachineCounter" && repository.FailedInspections.FirstOrDefault(item=>item.Id==target.Id) is { } failure)
+            Add($"correction:{failure.Id}", "Inspection Corrections", $"Job {failure.JobNum} / Failed inspection Machine Counter", new { failure.MachineCounter },
+                  failure.PartNum, $"{failure.ProcessCode} {failure.OperationSeq}", failure.InspectionPhase);
         if (target?.Type == "MaterialLot" && repository.MaterialChanges.FirstOrDefault(item=>item.Id==target.Id) is { } material)
             Add($"correction:{material.Id}", "Inspection Corrections", $"Job {material.JobNum} / Material {material.MaterialPartNum}",
                 new { material.NewLotNum }, material.PartNum);

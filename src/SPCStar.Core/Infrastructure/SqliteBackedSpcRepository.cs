@@ -1,10 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
+using SPCStar.Core.Services;
 
 namespace SPCStar.Core.Infrastructure;
 
-public sealed class SqliteBackedSpcRepository : InMemorySpcRepository, IRepositoryPersistence
+public sealed class SqliteBackedSpcRepository : InMemorySpcRepository, IRepositoryPersistence, IAtomicSetupPersistence
 {
     private const int CurrentSchemaVersion = 1;
     private readonly object sync = new();
@@ -33,6 +34,35 @@ public sealed class SqliteBackedSpcRepository : InMemorySpcRepository, IReposito
         lock (sync)
         {
             SaveChangesCore();
+        }
+    }
+
+    public ServiceResult SaveSetup(Func<ISpcRepository, ServiceResult> update)
+        => SaveConfiguration(ConfigurationArea.PartsAndInspections, update);
+
+    public ServiceResult SaveConfiguration(ConfigurationArea area, Func<ISpcRepository, ServiceResult> update)
+        => SaveAtomic(area, update, null);
+
+    public ServiceResult SaveOperational(string? jobNum, Func<ISpcRepository, ServiceResult> update)
+        => SaveAtomic(ConfigurationArea.OperationalRecords, update, jobNum);
+
+    private ServiceResult SaveAtomic(ConfigurationArea area, Func<ISpcRepository, ServiceResult> update, string? jobNum)
+    {
+        lock (sync)
+        {
+            // Validate and edit detached objects. Rejected edits never enter the live repository.
+            var staged = new InMemorySpcRepository();
+            if (area == ConfigurationArea.OperationalRecords)
+                RepositorySnapshot.FromRepository(this).StageOperational(jobNum, JsonOptions).CopyTo(staged);
+            else
+                JsonSerializer.Deserialize<RepositorySnapshot>(JsonSerializer.Serialize(RepositorySnapshot.FromRepository(this), JsonOptions), JsonOptions)!.CopyTo(staged);
+            var result = update(staged);
+            if (!result.Succeeded) return result;
+            var snapshot = RepositorySnapshot.FromRepository(this).WithConfiguration(RepositorySnapshot.FromRepository(staged), area);
+            var next = PrepareConfiguration(snapshot, area);
+            SaveChangesCore(snapshot);
+            PublishConfiguration(next, snapshot);
+            return result;
         }
     }
 
@@ -119,9 +149,9 @@ public sealed class SqliteBackedSpcRepository : InMemorySpcRepository, IReposito
         return connection;
     }
 
-    private void SaveChangesCore()
+    private void SaveChangesCore(RepositorySnapshot? candidate = null)
     {
-        var snapshot = RepositorySnapshot.FromRepository(this);
+        var snapshot = candidate ?? RepositorySnapshot.FromRepository(this);
         var json = JsonSerializer.Serialize(snapshot, JsonOptions);
 
         using var connection = OpenConnection();

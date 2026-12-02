@@ -11,12 +11,13 @@ const functions = ['measurementEntryDecimalPlaces', 'measurementEntryNumbers', '
 test('70306 readings wait for full precision, preserve zeros, and accept a decimal angle in every phase', () => {
   for (const phase of ['Startup', 'Setup', 'In Process', 'Coil Change']) {
     for (const [name, lsl, usl, partial, full, precision] of [
-      ['Weld Nub Dia. (2X)', .057, .067, '.062', '.0620', 4],
-      ['Weld Nub Distance, Edge to Edge of Dia.', .119, .129, '.124', '.1240', 4],
+      ['Weld Nub Dia. (2X)', .057, .067, '0.06', '0.060', 3],
+      ['Weld Nub Distance, Edge to Edge of Dia.', .119, .129, '.12', '.124', 3],
       ['Coin Flat', .02, .06, '.04', '.040', 3],
       ['Angle', 7, 9, '7', '7.2', 1]
     ]) {
-      const plan = { partNum: '70306', productGroup: 'Schneider', inspectionPhase: phase, characteristicName: name, lsl, usl };
+      const plan = { partNum: '70306', productGroup: 'Schneider', inspectionPhase: phase, characteristicName: name, lsl, usl,
+        lslText: lsl.toFixed(precision), uslText: usl.toFixed(precision) };
       const context = vm.createContext({
         state: { selectedPlans: [plan], contexts: [] }, requiresFourDecimalMeasurementEntry: () => false,
         requiresThreeDecimalMeasurementEntry: () => false, isBoxNumberInspectionPlan: () => false,
@@ -36,13 +37,15 @@ test('70306 readings wait for full precision, preserve zeros, and accept a decim
       input.value = full;
       assert.equal(context.measurementInputReadyToAutoAdvance(input), true);
       assert.equal(context.measurementInputHasIncompletePrecision(input), false);
+      input.value += '0';
+      assert.equal(context.measurementInputReadyToAutoAdvance(input), true);
       assert.equal(context.formatMeasurementNumber(usl, plan), usl.toFixed(precision));
     }
   }
 });
 
 test('ordinary decimal measurements use saved spec digits, ignoring target and control precision', () => {
-  const context = vm.createContext({ requiresFourDecimalMeasurementEntry: () => false,
+  const context = vm.createContext({ isBoxNumberInspectionPlan: () => false, requiresFourDecimalMeasurementEntry: () => false,
     requiresThreeDecimalMeasurementEntry: () => false, decimalPlacesForNumber: value => String(value).split('.')[1]?.length || 0 });
   const start = source.indexOf('function measurementEntryDecimalPlaces(');
   const end = source.indexOf('\nfunction ', start + 1);
@@ -57,7 +60,7 @@ test('ordinary decimal measurements use saved spec digits, ignoring target and c
 
 test('spec entry precision replaces stale field precision without rounding an exact target', () => {
   const plan = { characteristicName: 'Any Variable', lslText: '0.024', uslText: '0.025', lsl: .024, usl: .025 };
-  const context = vm.createContext({ state: { selectedPlans: [plan], contexts: [] },
+  const context = vm.createContext({ state: { selectedPlans: [plan], contexts: [] }, isBoxNumberInspectionPlan: () => false,
     requiresFourDecimalMeasurementEntry: () => false, requiresThreeDecimalMeasurementEntry: () => false });
   for (const name of functions) {
     const start = source.indexOf(`function ${name}(`);

@@ -41,3 +41,4 @@ docs/validation/
 docs/sops/word/* - Updated *.docx
 tests/SPCStar.Core.Tests/ForensicSourceCorrectionTests.cs
 tests/SPCStar.Core.Tests/PrivateSourceTemplateTests.cs
+*.users.private.json

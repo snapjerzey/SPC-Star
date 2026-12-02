@@ -1,6 +1,6 @@
 # SPC-Star SOPs
 
-Updated October 21, 2026.
+Updated November 24, 2026.
 
 The login screen provides Operator, Line Tech, and QA SOPs in English and Spanish. Edit the six Markdown sources in this folder, run `node tools/prepare-sops.mjs`, then run `python tools/export-sops.py --publish-json .tmp/sop-content.json` to update the matching sections in `src/SPCStar.Api/wwwroot/index.html`. Use `--downloads <folder>` to regenerate matching Word copies. Run the SOP web tests to check synchronization and role boundaries.
 

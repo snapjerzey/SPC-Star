@@ -1,10 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SPCStar.Core.Services;
 
 namespace SPCStar.Core.Infrastructure;
 
-public sealed class FileBackedSpcRepository : InMemorySpcRepository, IRepositoryPersistence
+public sealed class FileBackedSpcRepository : InMemorySpcRepository, IRepositoryPersistence, IAtomicSetupPersistence
 {
+    private readonly object sync = new();
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -21,13 +23,45 @@ public sealed class FileBackedSpcRepository : InMemorySpcRepository, IRepository
 
     public void SaveChanges()
     {
+        lock (sync) WriteSnapshot(RepositorySnapshot.FromRepository(this));
+    }
+
+    public ServiceResult SaveSetup(Func<ISpcRepository, ServiceResult> update)
+        => SaveConfiguration(ConfigurationArea.PartsAndInspections, update);
+
+    public ServiceResult SaveConfiguration(ConfigurationArea area, Func<ISpcRepository, ServiceResult> update)
+        => SaveAtomic(area, update, null);
+
+    public ServiceResult SaveOperational(string? jobNum, Func<ISpcRepository, ServiceResult> update)
+        => SaveAtomic(ConfigurationArea.OperationalRecords, update, jobNum);
+
+    private ServiceResult SaveAtomic(ConfigurationArea area, Func<ISpcRepository, ServiceResult> update, string? jobNum)
+    {
+        lock (sync)
+        {
+            var staged = new InMemorySpcRepository();
+            if (area == ConfigurationArea.OperationalRecords)
+                RepositorySnapshot.FromRepository(this).StageOperational(jobNum, JsonOptions).CopyTo(staged);
+            else
+                JsonSerializer.Deserialize<RepositorySnapshot>(JsonSerializer.Serialize(RepositorySnapshot.FromRepository(this), JsonOptions), JsonOptions)!.CopyTo(staged);
+            var result = update(staged);
+            if (!result.Succeeded) return result;
+            var snapshot = RepositorySnapshot.FromRepository(this).WithConfiguration(RepositorySnapshot.FromRepository(staged), area);
+            var next = PrepareConfiguration(snapshot, area);
+            WriteSnapshot(snapshot);
+            PublishConfiguration(next, snapshot);
+            return result;
+        }
+    }
+
+    private void WriteSnapshot(RepositorySnapshot snapshot)
+    {
         var directory = Path.GetDirectoryName(StoragePath);
         if (!string.IsNullOrWhiteSpace(directory))
         {
             Directory.CreateDirectory(directory);
         }
 
-        var snapshot = RepositorySnapshot.FromRepository(this);
         var json = JsonSerializer.Serialize(snapshot, JsonOptions);
         var tempPath = $"{StoragePath}.tmp";
         File.WriteAllText(tempPath, json);

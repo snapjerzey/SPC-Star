@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 
 const source = fs.readFileSync(new URL('../../src/SPCStar.Api/wwwroot/app.js', import.meta.url), 'utf8');
-const functions = ['requiresThreeDecimalMeasurementEntry', 'normalizedInspectionItemName', 'inspectionItemStartsWith', 'isGagePinBlockHoleDiameterPlan',
+const functions = ['normalizedInspectionItemName', 'inspectionItemStartsWith', 'isGagePinBlockHoleDiameterPlan',
   'measurementEntryDecimalPlaces', 'measurementEntryNumbers', 'decimalPlacesForNumber',
   'measurementInputReadyToAutoAdvance', 'measurementInputHasIncompleteWholeNumber', 'measurementInputWouldLock',
   'measurementInputExpectedDecimalPlaces', 'measurementInputHasIncompletePrecision',
@@ -13,7 +13,7 @@ const functions = ['requiresThreeDecimalMeasurementEntry', 'normalizedInspection
 test('Jaw Tab Center waits for three decimals and displays the exact upper limit as 0.010', async () => {
   for (const partNum of ['70305', '70307', '70310']) {
     for (const inspectionPhase of ['Setup', 'Startup', 'In Process']) {
-      const plan = { partNum, inspectionPhase, productGroup: 'Schneider', characteristicName: 'Jaw Tab Center', lsl: null, usl: 0.010 };
+      const plan = { partNum, inspectionPhase, productGroup: 'Schneider', characteristicName: 'Jaw Tab Center', lsl: null, usl: 0.010, uslText: '0.010' };
       const context = vm.createContext({
         state: { selectedPlans: [plan], contexts: [{ lowerSpecLimit: null, upperSpecLimit: 0.010 }] },
         requiresFourDecimalMeasurementEntry: () => false,

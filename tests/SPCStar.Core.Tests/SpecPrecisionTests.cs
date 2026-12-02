@@ -13,19 +13,21 @@ public sealed class SpecPrecisionTests
     public void SetupDisplay_PreservesLimitsThroughJsonReloadAndKeepsMissingLimitsBlank()
     {
         var dto = new InspectionPlanSetupDto("P", "Part", "General", "Process", "Process", 10,
-            "Reading", CharacteristicType.Variable, null, .0570m, .0670m, "in", "", "", "Setup",
+            "Reading", CharacteristicType.Variable, .0600m, .0570m, .0670m, "in", "", "", "Setup",
             1, 1, FrequencyType.Event, 1, FrequencyUnit.StartOfJob, null, "SpecLimitOnly");
         var reloaded = JsonSerializer.Deserialize<InspectionPlanSetupDto>(JsonSerializer.Serialize(dto))!;
         Assert.Equal("0.0570", reloaded.LslText);
         Assert.Equal("0.0670", reloaded.UslText);
+        Assert.Equal("0.0600", reloaded.NominalText);
         Assert.Null((reloaded with { Lsl = null }).LslText);
     }
     [Fact]
     public void SetupRequest_PreservesTypedLimitZeros()
     {
-        var request = JsonSerializer.Deserialize<UpsertInspectionSetupRequest>("""{"lsl":"0.0570","usl":"0.0670"}""", new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var request = JsonSerializer.Deserialize<UpsertInspectionSetupRequest>("""{"nominal":"0.0600","lsl":"0.0570","usl":"0.0670"}""", new JsonSerializerOptions(JsonSerializerDefaults.Web));
         Assert.Equal("0.0570", request!.Lsl?.ToString(CultureInfo.InvariantCulture));
         Assert.Equal("0.0670", request.Usl?.ToString(CultureInfo.InvariantCulture));
+        Assert.Equal("0.0600", request.Nominal?.ToString(CultureInfo.InvariantCulture));
         var json = JsonSerializer.Serialize(request);
         Assert.Contains("0.0570", json);
     }

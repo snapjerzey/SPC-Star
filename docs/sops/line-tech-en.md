@@ -1,6 +1,6 @@
 # SPC-Star Line Tech SOP
 
-Updated October 21, 2026.
+Updated November 24, 2026.
 
 ## 1. Sign in and identify the work
 
@@ -21,6 +21,8 @@ The part/job fields suggest matching records. If the intended job is missing, co
 
 Check required job data and Save Job Data confirmation. Verify Wire Shipment Number against the material identification. Saved job data persists across phases and sign-ins until changed and saved.
 
+Drilled Taperpoint parts retain NM Job #; drilled Cutting Edge parts retain Polisher Job #. Save the upstream job number once and update it only when it changes. The selected job identifies the Driller job.
+
 Review every material field and Current lot. Required initial lots must be saved with Material issue at job start before entry begins. For a replacement, select Material change, enter the new lot in the correct row and Save Material Lot. Check the displayed Current lot afterward.
 
 Separate rows represent separate inputs or lot identities even if part numbers match. Do not combine supplier/internal lots or assume one row covers another. Ask QA to correct a wrong saved lot; do not invent another material issue to hide the mistake.
@@ -29,7 +31,9 @@ Separate rows represent separate inputs or lot identities even if part numbers m
 
 Check Machine Counter and the adjacent due message. Items can have different frequencies. Tab/Enter follows the displayed order. Enter a complete Box # where required; do not alter counters to force due inspections.
 
-Use the machine's actual counter. It may start at any number and must not go backward. After a tooling changeover, complete the required Setup and Startup before In Process. Checks stack from the run's starting counter: with a start of 100, checks every 2,000/4,000/8,000 fall at 2,100, 4,100 and 8,100, including the smaller groups due at each point. A late inspection or Coil Change does not move the schedule. A failure requires an immediate repeat, as described below.
+For drilled needles, Serial Number / Box Number is the first inspection item after Machine Counter, not a Job Data field. Enter the complete box number with each inspection. Operators can use Edit Machine Count on their own completed/failed notice in this screen's Job History, enter the corrected count and reason, then Save Count. This changes only the count and records the correction.
+
+Use the machine's actual counter. It may start at any number and must not go backward. After a tooling changeover, complete the required Setup and Startup before In Process. Checks stack from the run's starting counter: with a start of 100, checks every 2,000/4,000/8,000 fall at 2,100, 4,100 and 8,100, including the smaller groups due at each point. Each measured item's next interval follows its actual saved counter; unmeasured items keep their own due points. Setup, Startup and Coil Change do not need to wait for In Process to become due. A failure requires an immediate repeat, as described below.
 
 Follow item order, tool, units, limits and sample/location labels. Enter the actual measurement including trailing zeros. Automatic advance waits one second after the expected decimals; another digit restarts the pause. Tab/Enter completes the entry when needed. Box # is not limited to a fixed digit count and is completed with Tab/Enter.
 

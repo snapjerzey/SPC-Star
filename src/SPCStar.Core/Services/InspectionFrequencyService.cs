@@ -96,7 +96,8 @@ public sealed class InspectionFrequencyService(ISpcRepository repository)
         if (completions.Any(item => item.CompletedAt >= failure.FailedAt)) return false;
 
         if (failure.RequiredCharacteristicNames.Count > 0)
-            return failure.RequiredCharacteristicNames.Contains(request.CharacteristicName, StringComparer.OrdinalIgnoreCase);
+            return failure.RequiredCharacteristicNames.Any(name =>
+                InspectionSamplePositionRules.MatchesSavedName(request.PartNum, request.CharacteristicName, name));
 
         // Repeat the due or entered checks, not unrelated items with a later frequency.
         if (plan.Frequency.Type != FrequencyType.Quantity) return true;
@@ -105,7 +106,7 @@ public sealed class InspectionFrequencyService(ISpcRepository repository)
         if (failure.MachineCounter >= nextDue) return true;
         var readingIds = failure.MeasurementIds.ToHashSet();
         return repository.Measurements.Any(item => readingIds.Contains(item.Id) &&
-            item.CharacteristicName.Equals(request.CharacteristicName, StringComparison.OrdinalIgnoreCase));
+            InspectionSamplePositionRules.MatchesSavedName(request.PartNum, request.CharacteristicName, item.CharacteristicName));
     }
 
     private InspectionPlan? FindPlan(InspectionFrequencyCheckRequest request)

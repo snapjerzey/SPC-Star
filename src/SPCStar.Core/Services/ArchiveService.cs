@@ -145,7 +145,7 @@ public sealed class ArchiveService(
         return new ArchiveCounts(
             repository.Measurements.Count(item => item.Timestamp < cutoff),
             repository.MeasurementEditAudits.Count(item => item.EditedAt < cutoff || measurementIds.Contains(item.MeasurementId)),
-            repository.MachineCounterEditAudits.Count(item => item.EditedAt < cutoff || repository.JobPhaseCompletions.Any(completion => completion.Id == item.CompletionId && completion.CompletedAt < cutoff)),
+            repository.MachineCounterEditAudits.Count(item => item.EditedAt < cutoff || repository.JobPhaseCompletions.Any(completion => completion.Id == item.CompletionId && completion.CompletedAt < cutoff) || repository.FailedInspections.Any(failure => failure.Id == item.FailedInspectionId && failure.FailedAt < cutoff)),
             repository.JobNotes.Count(item => item.Timestamp < cutoff),
             repository.JobPhaseCompletions.Count(item => item.CompletedAt < cutoff),
             repository.FailedInspections.Count(item => item.FailedAt < cutoff),
@@ -169,7 +169,7 @@ public sealed class ArchiveService(
 
         var measurements = repository.Measurements.Where(item => item.Timestamp < cutoff).ToArray();
         var editAudits = repository.MeasurementEditAudits.Where(item => item.EditedAt < cutoff || measurementIds.Contains(item.MeasurementId)).ToArray();
-        var machineCounterEditAudits = repository.MachineCounterEditAudits.Where(item => item.EditedAt < cutoff || repository.JobPhaseCompletions.Any(completion => completion.Id == item.CompletionId && completion.CompletedAt < cutoff)).ToArray();
+        var machineCounterEditAudits = repository.MachineCounterEditAudits.Where(item => item.EditedAt < cutoff || repository.JobPhaseCompletions.Any(completion => completion.Id == item.CompletionId && completion.CompletedAt < cutoff) || repository.FailedInspections.Any(failure => failure.Id == item.FailedInspectionId && failure.FailedAt < cutoff)).ToArray();
         var notes = repository.JobNotes.Where(item => item.Timestamp < cutoff).ToArray();
         var completions = repository.JobPhaseCompletions.Where(item => item.CompletedAt < cutoff).ToArray();
         var failedInspections = repository.FailedInspections.Where(item => item.FailedAt < cutoff).ToArray();

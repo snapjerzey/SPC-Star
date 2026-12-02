@@ -27,13 +27,13 @@ if (maintenanceWorkbook is not null)
     {
         var maintenanceRepository = new SqliteBackedSpcRepository(maintenanceDatabase);
         var result = new SetupWorkbookMaintenanceService(maintenanceRepository, maintenanceRepository)
-            .Apply(maintenanceWorkbook, Environment.UserName);
+            .Apply(maintenanceWorkbook, Environment.UserName, builder.Configuration["maintenance-users"]);
         if (!result.Succeeded)
         {
             Console.Error.WriteLine(string.Join(Environment.NewLine, result.Errors));
             Environment.ExitCode = 1;
         }
-        else Console.WriteLine("SPC-Star setup workbook updated.");
+        else Console.WriteLine("SPC-Star setup update completed.");
     }
     catch (Exception ex)
     {
@@ -159,13 +159,13 @@ app.MapPost("/setup/archive/preview", (ArchivePreviewRequest request, ArchiveSer
 
 app.MapPost("/setup/archive", (CreateArchiveRequest request, ArchiveService service, HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Observe(request.ArchiveUserName, "Archive", () =>
+    return audit.RunOperational(null, staged =>
     {
-        var result = service.Create(request);
+        var result = new ArchiveService(staged, new CredentialService(staged), new PermissionService(staged), archivePath).Create(request);
         return result.Succeeded
             ? Results.Ok(result.Value)
             : Results.BadRequest(new { archived = false, errors = result.Errors });
-    }, actionOnly: true);
+    }, actor: request.ArchiveUserName, source: "Archive", actionOnly: true);
 });
 
 app.MapGet("/setup/archive/files/{fileName}", (string fileName, ArchiveService service) =>
@@ -240,9 +240,9 @@ app.MapPost("/auth/logout", (HttpContext context, AuthSessionService service) =>
 
 app.MapPost("/auth/change-password", (ChangePasswordRequest request, AuthSessionService service, HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Observe(request.UserName, "Users", () =>
+    return audit.ObserveConfiguration(request.UserName, "Users", ConfigurationArea.Users, staged =>
     {
-        var result = service.ChangePassword(request);
+        var result = new AuthSessionService(staged, new CredentialService(staged)).ChangePassword(request);
         return result.Succeeded
             ? Results.Ok(new { changed = true })
             : Results.BadRequest(new { changed = false, errors = result.Errors });
@@ -251,9 +251,9 @@ app.MapPost("/auth/change-password", (ChangePasswordRequest request, AuthSession
 
 app.MapPost("/setup/import-csv", (CsvImportRequest request, SetupImportService service, HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Run(context, "Parts & Inspections CSV imported", () =>
+    return audit.RunConfiguration(context, "Parts & Inspections CSV imported", ConfigurationArea.PartsAndInspections, staged =>
     {
-        var result = service.ImportCsv(request.Csv);
+        var result = new SetupImportService(staged).ImportCsv(request.Csv);
         return result.Succeeded ? Results.Ok(new { imported = true })
             : Results.BadRequest(new { imported = false, errors = result.Errors });
     }, isImport: true);
@@ -280,9 +280,9 @@ app.MapPost("/setup/import-xlsx", async (IFormFile file, bool? replaceSetup, Set
     {
         await using var stream = file.OpenReadStream();
         var csv = XlsxImportSupport.ReadImportSheetAsCsv(stream);
-        return audit.Run(context, $"Parts & Inspections workbook imported: {Path.GetFileName(file.FileName)}", () =>
+        return audit.RunConfiguration(context, $"Parts & Inspections workbook imported: {Path.GetFileName(file.FileName)}", ConfigurationArea.PartsAndInspections, staged =>
         {
-            var result = service.ImportCsv(csv, replaceSetup == true);
+            var result = new SetupImportService(staged).ImportCsv(csv, replaceSetup == true);
             return result.Succeeded ? Results.Ok(new { imported = true })
                 : Results.BadRequest(new { imported = false, errors = result.Errors });
         }, isImport: true);
@@ -339,9 +339,9 @@ app.MapGet("/setup/settings", (SetupManagementService service) =>
 
 app.MapPost("/setup/settings", (UpdateSettingsRequest request, SetupManagementService service, HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Observe(audit.RequestActor(context), "Rules", () =>
+    return audit.ObserveConfiguration(audit.RequestActor(context), "Rules", ConfigurationArea.Rules, staged =>
     {
-        var result = service.UpdateSettings(request);
+        var result = new SetupManagementService(staged).UpdateSettings(request);
         return result.Succeeded
             ? Results.Ok(result.Value)
             : Results.BadRequest(new { errors = result.Errors });
@@ -356,9 +356,9 @@ app.MapPost("/setup/users", (UpsertUserRequest request, AuthSessionService authS
         return sessionError;
     }
 
-    return audit.Observe(request.ActingUserName!, "Users", () =>
+    return audit.ObserveConfiguration(request.ActingUserName!, "Users", ConfigurationArea.Users, staged =>
     {
-        var result = service.UpsertUser(request);
+        var result = new SetupManagementService(staged).UpsertUser(request);
         return result.Succeeded
             ? Results.Ok(result.Value)
             : Results.BadRequest(new { errors = result.Errors });
@@ -373,9 +373,9 @@ app.MapPost("/setup/users/reset-password", (ResetUserPasswordRequest request, Au
         return sessionError;
     }
 
-    return audit.Observe(request.ActingUserName!, "Users", () =>
+    return audit.ObserveConfiguration(request.ActingUserName!, "Users", ConfigurationArea.Users, staged =>
     {
-        var result = service.ResetUserPassword(request);
+        var result = new SetupManagementService(staged).ResetUserPassword(request);
         return result.Succeeded
             ? Results.Ok(result.Value)
             : Results.BadRequest(new { errors = result.Errors });
@@ -384,9 +384,9 @@ app.MapPost("/setup/users/reset-password", (ResetUserPasswordRequest request, Au
 
 app.MapPost("/setup/resources", (UpsertResourceMachineRequest request, SetupManagementService service, HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Observe(audit.RequestActor(context), "Machines", () =>
+    return audit.ObserveConfiguration(audit.RequestActor(context), "Machines", ConfigurationArea.Machines, staged =>
     {
-        var result = service.UpsertResource(request);
+        var result = new SetupManagementService(staged).UpsertResource(request);
         return result.Succeeded
             ? Results.Ok(result.Value)
             : Results.BadRequest(new { errors = result.Errors });
@@ -406,9 +406,9 @@ app.MapPost("/setup/resources/import-xlsx", async (IFormFile file, SetupManageme
     {
         await using var stream = file.OpenReadStream();
         var csv = XlsxImportSupport.ReadImportSheetAsCsv(stream, "SPC-Star Machine Import");
-        return audit.Run(context, $"Machine workbook imported: {Path.GetFileName(file.FileName)}", () =>
+        return audit.RunConfiguration(context, $"Machine workbook imported: {Path.GetFileName(file.FileName)}", ConfigurationArea.Machines, staged =>
         {
-            var result = service.ImportResourcesCsv(csv);
+            var result = new SetupManagementService(staged).ImportResourcesCsv(csv);
             return result.Succeeded
                 ? Results.Ok(new { imported = true, count = result.Value!.Imported })
                 : Results.BadRequest(new { imported = false, errors = result.Errors });
@@ -434,9 +434,9 @@ app.MapPost("/setup/users/import-xlsx", async (IFormFile file, HttpContext conte
     {
         await using var stream = file.OpenReadStream();
         var csv = XlsxImportSupport.ReadImportSheetAsCsv(stream, "SPC-Star User Import");
-        return audit.Run(context, $"User workbook imported: {Path.GetFileName(file.FileName)}", () =>
+        return audit.RunConfiguration(context, $"User workbook imported: {Path.GetFileName(file.FileName)}", ConfigurationArea.Users, staged =>
         {
-            var result = service.ImportUsersCsv(csv, actor.Value);
+            var result = new SetupManagementService(staged).ImportUsersCsv(csv, actor.Value);
             return result.Succeeded
                 ? Results.Ok(new { imported = true, count = result.Value!.Imported })
                 : Results.BadRequest(new { imported = false, errors = result.Errors });
@@ -456,9 +456,9 @@ app.MapDelete("/setup/users/{userName}", (string userName, string? actingUserNam
         return sessionError;
     }
 
-    return audit.Observe(actingUserName!, "Users", () =>
+    return audit.ObserveConfiguration(actingUserName!, "Users", ConfigurationArea.Users, staged =>
     {
-        var result = service.DeleteUser(userName, actingUserName);
+        var result = new SetupManagementService(staged).DeleteUser(userName, actingUserName);
         return result.Succeeded
             ? Results.NoContent()
             : Results.BadRequest(new { errors = result.Errors });
@@ -467,29 +467,32 @@ app.MapDelete("/setup/users/{userName}", (string userName, string? actingUserNam
 
 app.MapDelete("/setup/resources/{resourceId}", (string resourceId, SetupManagementService service, HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Observe(audit.RequestActor(context), "Machines", () =>
+    return audit.ObserveConfiguration(audit.RequestActor(context), "Machines", ConfigurationArea.Machines, staged =>
     {
-        var result = service.DeleteResource(resourceId);
+        var result = new SetupManagementService(staged).DeleteResource(resourceId);
         return result.Succeeded
             ? Results.NoContent()
             : Results.BadRequest(new { errors = result.Errors });
     });
 });
 
+app.MapPost("/setup/part-inspection", (SavePartInspectionRequest request, HttpContext context, SetupWriteEndpoint audit) =>
+    audit.SavePart(context, request));
+
 app.MapPost("/setup/inspection-plans", (UpsertInspectionSetupRequest request, SetupManagementService service, HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Run(context, "Parts & Inspections", () =>
+    return audit.RunConfiguration(context, "Parts & Inspections", ConfigurationArea.PartsAndInspections, staged =>
     {
-        var result = service.UpsertInspectionSetup(request);
+        var result = new SetupManagementService(staged).UpsertInspectionSetup(request);
         return result.Succeeded ? Results.Ok(result.Value) : Results.BadRequest(new { errors = result.Errors });
     });
 });
 
 app.MapPost("/setup/inspection-plans/delete-phase", (DeleteInspectionSetupPhaseRequest request, SetupManagementService service, HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Run(context, "Parts & Inspections", () =>
+    return audit.RunConfiguration(context, "Parts & Inspections", ConfigurationArea.PartsAndInspections, staged =>
     {
-        var result = service.DeleteInspectionSetupPhase(request);
+        var result = new SetupManagementService(staged).DeleteInspectionSetupPhase(request);
         return result.Succeeded ? Results.NoContent() : Results.BadRequest(new { errors = result.Errors });
     });
 });
@@ -510,71 +513,71 @@ app.MapGet("/sync/setup-snapshot", (SetupQueryService service) =>
     return Results.Ok(service.GetSetupSnapshot());
 });
 
-app.MapPost("/inspections/measurements", (InspectionMeasurementEntry request, InspectionMeasurementService service, IRepositoryPersistence persistence) =>
+app.MapPost("/inspections/measurements", (InspectionMeasurementEntry request, SetupWriteEndpoint writes) =>
 {
-    var result = service.EnterMeasurement(request);
-    if (result.Succeeded)
+    return writes.RunOperational(request.JobNum, staged =>
     {
-        persistence.SaveChanges();
-    }
+    var service = new InspectionMeasurementService(staged, new WesternElectricRuleService());
+    var result = service.EnterMeasurement(request);
 
     return result.Succeeded
         ? Results.Created($"/inspections/measurements/{result.Value!.Id}", result.Value)
         : Results.BadRequest(new { errors = result.Errors });
+    });
 });
 
-app.MapPost("/inspections/complete", (CompleteInspectionRequest request, InspectionMeasurementService service, IRepositoryPersistence persistence) =>
+app.MapPost("/inspections/complete", (CompleteInspectionRequest request, SetupWriteEndpoint writes) =>
 {
+    return writes.RunOperational(request.JobNum, staged =>
+    {
+    var service = new InspectionMeasurementService(staged, new WesternElectricRuleService());
     var result = service.CompleteInspection(request);
-    if (result.Succeeded)
-    {
-        persistence.SaveChanges();
-    }
 
     return result.Succeeded
         ? Results.Ok(result.Value)
         : Results.BadRequest(new { errors = result.Errors });
+    });
 });
 
-app.MapPost("/inspections/fail", (FailInspectionRequest request, InspectionMeasurementService service, IRepositoryPersistence persistence) =>
+app.MapPost("/inspections/fail", (FailInspectionRequest request, SetupWriteEndpoint writes) =>
 {
+    return writes.RunOperational(request.JobNum, staged =>
+    {
+    var service = new InspectionMeasurementService(staged, new WesternElectricRuleService());
     var result = service.FailInspectionWithSignoff(request);
-    if (result.Succeeded)
-    {
-        persistence.SaveChanges();
-    }
 
     return result.Succeeded
         ? Results.Ok(result.Value)
         : Results.BadRequest(new { errors = result.Errors });
+    });
 });
 
-app.MapPost("/material-changes", (MaterialChangeLogEntry request, MaterialChangeLogService service, IRepositoryPersistence persistence) =>
+app.MapPost("/material-changes", (MaterialChangeLogEntry request, SetupWriteEndpoint writes) =>
 {
-    var result = service.Record(request);
-    if (result.Succeeded)
+    return writes.RunOperational(request.JobNum, staged =>
     {
-        persistence.SaveChanges();
-    }
+    var service = new MaterialChangeLogService(staged, new PermissionService(staged));
+    var result = service.Record(request);
 
     return result.Succeeded
         ? Results.Created($"/material-changes/{result.Value!.Id}", result.Value)
         : Results.BadRequest(new { errors = result.Errors });
+    });
 });
 
 app.MapPatch("/material-changes/{materialChangeId:guid}/lot", (
     Guid materialChangeId,
     UpdateMaterialLotRequest request,
-    MaterialChangeLogService service,
+    ISpcRepository repository,
     HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Observe(audit.RequestActor(context, request.EditedByUserId), "Inspection Corrections", () =>
+    return audit.RunOperational(repository.MaterialChanges.FirstOrDefault(m => m.Id == materialChangeId)?.JobNum, staged =>
     {
-        var result = service.UpdateLot(materialChangeId, request);
+        var result = new MaterialChangeLogService(staged, new PermissionService(staged)).UpdateLot(materialChangeId, request);
         return result.Succeeded
             ? Results.Ok(result.Value)
             : Results.BadRequest(new { errors = result.Errors });
-    }, target: new("MaterialLot", materialChangeId));
+    }, actor: audit.RequestActor(context, request.EditedByUserId), source: "Inspection Corrections", target: new("MaterialLot", materialChangeId));
 });
 
 app.MapGet("/jobs/{jobNum}/notes", (string jobNum, JobNoteService service, HttpContext context, AuthSessionService auth) =>
@@ -598,62 +601,81 @@ app.MapGet("/jobs/{jobNum}/tags", (string jobNum, JobTagService service) =>
     return Results.Ok(service.GetForJob(jobNum));
 });
 
-app.MapPost("/jobs/{jobNum}/tags", (string jobNum, SaveJobTagsRequest request, JobTagService service, IRepositoryPersistence persistence) =>
+app.MapPatch("/jobs/{jobNum}/inspections/{inspectionId:guid}/machine-counter", (
+    string jobNum, Guid inspectionId, CorrectJobMachineCounterRequest request,
+    HttpContext context, AuthSessionService auth, PermissionService permissions, SetupWriteEndpoint writes) =>
 {
-    var result = service.Save(request with { JobNum = jobNum });
-    if (result.Succeeded)
+    var actor = context.Request.Headers["X-SPCStar-User"].ToString();
+    if (!auth.ValidateSession(actor, context.Request.Headers["X-SPCStar-Session"].ToString())) return Results.StatusCode(401);
+    if (!permissions.UserHasPermission(actor, PermissionNames.CanEnterInspections)) return Results.StatusCode(403);
+    return writes.RunOperational(jobNum, staged => {
+        var result = new JobMachineCounterCorrectionService(staged).Correct(jobNum, inspectionId, actor, request);
+        return result.Succeeded ? Results.Ok(new { saved = true }) : Results.BadRequest(new { errors = result.Errors });
+    }, actor: actor, source: "Inspection Corrections",
+        target: new(request.IsFailed ? "FailedMachineCounter" : "MachineCounter", inspectionId), reason: request.Reason);
+});
+
+app.MapPost("/jobs/{jobNum}/tags", (string jobNum, SaveJobTagsRequest request, SetupWriteEndpoint writes) =>
+{
+    return writes.RunOperational(jobNum, staged =>
     {
-        persistence.SaveChanges();
-    }
+    var service = new JobTagService(staged);
+    var result = service.Save(request with { JobNum = jobNum });
 
     return result.Succeeded
         ? Results.Ok(result.Value)
         : Results.BadRequest(new { errors = result.Errors });
+    });
 });
 
 app.MapPost("/setup/job-data-fields", (UpsertPartJobDataFieldRequest request, SetupManagementService service, HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Run(context, "Parts & Inspections", () =>
+    return audit.RunConfiguration(context, "Parts & Inspections", ConfigurationArea.PartsAndInspections, staged =>
     {
-        var result = service.UpsertPartJobDataField(request);
+        var result = new SetupManagementService(staged).UpsertPartJobDataField(request);
         return result.Succeeded ? Results.Ok(result.Value) : Results.BadRequest(new { errors = result.Errors });
     });
 });
 
 app.MapPost("/setup/material-fields", (UpsertPartMaterialFieldRequest request, SetupManagementService service, HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Run(context, "Parts & Inspections", () =>
+    return audit.RunConfiguration(context, "Parts & Inspections", ConfigurationArea.PartsAndInspections, staged =>
     {
-        var result = service.UpsertPartMaterialField(request);
+        var result = new SetupManagementService(staged).UpsertPartMaterialField(request);
         return result.Succeeded ? Results.Ok(result.Value) : Results.BadRequest(new { errors = result.Errors });
     });
 });
 
-app.MapPost("/jobs/{jobNum}/notes", (string jobNum, JobNoteEntry request, JobNoteService service,
-    IRepositoryPersistence persistence, HttpContext context, AuthSessionService auth) =>
+app.MapPost("/jobs/{jobNum}/notes", (string jobNum, JobNoteEntry request,
+    SetupWriteEndpoint writes, HttpContext context, AuthSessionService auth) =>
 {
     var actor = auth.CurrentUser(context.Request.Headers["X-SPCStar-User"].ToString(),
         context.Request.Headers["X-SPCStar-Session"].ToString());
     if (!actor.Succeeded)
         return Results.Json(new { errors = new[] { "Sign in to submit a job note." } }, statusCode: 401);
+    return writes.RunOperational(jobNum, staged =>
+    {
+    var service = new JobNoteService(staged);
     var result = service.Add(request with { JobNum = jobNum,
         OperatorUserId = actor.Value!.UserName, Timestamp = DateTimeOffset.UtcNow });
-    if (result.Succeeded)
-    {
-        persistence.SaveChanges();
-    }
 
     return result.Succeeded
         ? Results.Created($"/jobs/{jobNum}/notes/{result.Value!.Id}", result.Value)
         : Results.BadRequest(new { errors = result.Errors });
+    });
 });
 
 app.MapPost("/alerts/{alertId:guid}/override", (
     Guid alertId,
     AlertOverrideApiRequest request,
-    AlertOverrideService service,
-    IRepositoryPersistence persistence) =>
+    ISpcRepository repository, SetupWriteEndpoint writes, HttpContext context, AuthSessionService auth) =>
 {
+    var actor = context.Request.Headers["X-SPCStar-User"].ToString();
+    if (!auth.ValidateSession(actor, context.Request.Headers["X-SPCStar-Session"].ToString()))
+        return Results.StatusCode(401);
+    return writes.RunOperational(repository.Alerts.FirstOrDefault(a => a.Id == alertId)?.JobNum, staged =>
+    {
+    var service = new AlertOverrideService(staged, new PermissionService(staged), new CredentialService(staged));
     var result = service.Override(new AlertOverrideRequest(
         alertId,
         request.OverrideUserName,
@@ -662,15 +684,12 @@ app.MapPost("/alerts/{alertId:guid}/override", (
         request.SolutionText,
         request.WhyStandardProcessWasBypassed,
         request.UnlockedAt ?? DateTimeOffset.UtcNow,
-        CauseCategory: request.CauseCategory));
-    if (result.Succeeded)
-    {
-        persistence.SaveChanges();
-    }
+        CauseCategory: request.CauseCategory), authenticatedUserName: actor);
 
     return result.Succeeded
         ? Results.Ok(result.Value)
         : Results.BadRequest(new { errors = result.Errors });
+    });
 });
 
 app.MapPost("/inspection-frequency/evaluate", (InspectionFrequencyCheckRequest request, InspectionFrequencyService service) =>
@@ -923,31 +942,33 @@ app.MapGet("/review/part", (string partNum, QaSummaryExportService service, stri
 app.MapPatch("/review/measurements/{measurementId:guid}", (
     Guid measurementId,
     UpdateInspectionMeasurementRequest request,
-    JobReviewService service,
+    ISpcRepository repository,
     HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Observe(audit.RequestActor(context, request.EditedByUserId), "Inspection Corrections", () =>
+    return audit.RunOperational(repository.Measurements.FirstOrDefault(m => m.Id == measurementId)?.JobNum, staged =>
     {
+        var service = new JobReviewService(staged, new QaSummaryExportService(staged), new JobHistoryService(staged));
         var result = service.UpdateMeasurement(measurementId, request);
         return result.Succeeded
             ? Results.Ok(result.Value)
             : Results.BadRequest(new { errors = result.Errors });
-    }, target: new("Measurement", measurementId), reason: request.Reason);
+    }, actor: audit.RequestActor(context, request.EditedByUserId), source: "Inspection Corrections", target: new("Measurement", measurementId), reason: request.Reason);
 });
 
 app.MapPatch("/review/completions/{completionId:guid}/machine-counter", (
     Guid completionId,
     UpdateMachineCounterRequest request,
-    JobReviewService service,
+    ISpcRepository repository,
     HttpContext context, SetupWriteEndpoint audit) =>
 {
-    return audit.Observe(audit.RequestActor(context, request.EditedByUserId), "Inspection Corrections", () =>
+    return audit.RunOperational(repository.JobPhaseCompletions.FirstOrDefault(c => c.Id == completionId)?.JobNum, staged =>
     {
+        var service = new JobReviewService(staged, new QaSummaryExportService(staged), new JobHistoryService(staged));
         var result = service.UpdateMachineCounter(completionId, request);
         return result.Succeeded
             ? Results.Ok(result.Value)
             : Results.BadRequest(new { errors = result.Errors });
-    }, target: new("MachineCounter", completionId), reason: request.Reason);
+    }, actor: audit.RequestActor(context, request.EditedByUserId), source: "Inspection Corrections", target: new("MachineCounter", completionId), reason: request.Reason);
 });
 
 app.MapPost("/exports/inspection-data.csv", (InspectionHistoryExportRequest request, HistoryExportService service) =>
@@ -984,17 +1005,22 @@ app.MapPost("/history/top-issues", (HistoryIssueSummaryRequest request, HistoryI
     return Results.Ok(service.TopIssues(request));
 });
 
-app.MapPost("/sync/offline-changes", (OfflineSyncRequest request, OfflineSyncService service, IRepositoryPersistence persistence) =>
+app.MapPost("/sync/offline-changes", (OfflineSyncRequest request, SetupWriteEndpoint writes) =>
 {
-    var result = service.Sync(request);
-    if (result.Accepted.Count > 0)
+    return writes.RunOperational(null, staged =>
     {
-        persistence.SaveChanges();
+    var service = new OfflineSyncService(new InspectionMeasurementService(staged, new WesternElectricRuleService()),
+        new MaterialChangeLogService(staged, new PermissionService(staged)),
+        new AlertOverrideService(staged, new PermissionService(staged), new CredentialService(staged)));
+    var result = service.Sync(request);
+    if (result.HasErrors)
+    {
+        var rejected = result.Rejected.Concat(result.Accepted.Select(record => new OfflineSyncRejectedRecord(
+            record.EntityType, record.DeviceId, record.ClientRecordId, ["Nothing in this batch was saved because another entry was rejected. Retry the batch after correcting the error."]))).ToArray();
+        return Results.BadRequest(new OfflineSyncResponse([], rejected));
     }
-
-    return result.HasErrors
-        ? Results.BadRequest(result)
-        : Results.Ok(result);
+    return Results.Ok(result);
+    });
 });
 
 app.MapGet("/alerts/active", (ISpcRepository repository) =>

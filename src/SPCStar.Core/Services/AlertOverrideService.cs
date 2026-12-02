@@ -21,7 +21,7 @@ public sealed class AlertOverrideService(
     PermissionService permissionService,
     CredentialService credentialService)
 {
-    public ServiceResult<AlertOverride> Override(AlertOverrideRequest request)
+    public ServiceResult<AlertOverride> Override(AlertOverrideRequest request, string? authenticatedUserName = null)
     {
         if (!IsSupportedCauseCategory(request.CauseCategory))
         {
@@ -67,7 +67,11 @@ public sealed class AlertOverrideService(
             return ServiceResult<AlertOverride>.Fail("Operators may clear only their own entry mistakes. A Line Tech or QA must assist with another user's lock.");
         }
 
-        if (!credentialService.ValidateCredential(request.OverrideUserName, request.OverridePassword))
+        var signedInOwner = !string.IsNullOrWhiteSpace(authenticatedUserName) &&
+            authenticatedUserName.Equals(request.OverrideUserName, StringComparison.OrdinalIgnoreCase) &&
+            authenticatedUserName.Equals(alert.OperatorUserId, StringComparison.OrdinalIgnoreCase) &&
+            permissionService.UserHasPermission(authenticatedUserName, PermissionNames.CanEnterInspections);
+        if (!signedInOwner && !credentialService.ValidateCredential(request.OverrideUserName, request.OverridePassword))
         {
             return ServiceResult<AlertOverride>.Fail("Invalid override credentials.");
         }

@@ -52,6 +52,8 @@ public sealed class Characteristic
     public required string UnitOfMeasure { get; set; }
     public string Location { get; set; } = "";
     public string InspectionMethod { get; set; } = "";
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public string? SampleLayout { get; set; }
 }
 
 public sealed class SpecLimit
@@ -64,6 +66,8 @@ public sealed class SpecLimit
 
 public sealed class InspectionPlan
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int? PhysicalSampleSize { get; set; }
     public Guid Id { get; init; } = Guid.NewGuid();
     public Guid CharacteristicId { get; set; }
     public string InspectionPhase { get; set; } = "In Process";
@@ -92,7 +96,7 @@ public sealed class CustomDriftRuleSettings
     public string Direction { get; set; } = "SameSide";
     public bool IncludeWesternElectric { get; set; }
     public string WarningBehavior { get; set; } = "Warning";
-    public string Notes { get; set; } = "Uses consecutive completed inspection averages moving toward a specification limit. Individual samples determine out-of-spec lockouts.";
+    public string Notes { get; set; } = "Uses consecutive saved samples, with separate sequences for each side and measuring location. Individual samples determine out-of-spec lockouts.";
 }
 
 public sealed class CustomWatchOptions
@@ -248,6 +252,8 @@ public sealed class Device
 
 public sealed class InspectionMeasurement
 {
+    public int? SampleIndex { get; set; }
+    public string? SampleLabel { get; set; }
     public string WatchReason { get; set; } = "";
     public Guid Id { get; init; } = Guid.NewGuid();
     public string? ClientRecordId { get; set; }
@@ -289,6 +295,7 @@ public sealed class MachineCounterEditAudit
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public Guid CompletionId { get; set; }
+    public Guid? FailedInspectionId { get; set; }
     public required string JobNum { get; set; }
     public required string PartNum { get; set; }
     public required string ResourceId { get; set; }

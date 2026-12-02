@@ -10,6 +10,7 @@ Keep the following outside Git:
 - Live or test-instance databases, session stores, backups and archives.
 - Parts and inspection workbooks, source sheets, imports and audit extracts.
 - Actual users, passwords, session tokens and machine configuration exports.
+- Private stopped-server user-update manifests (`*.users.private.json`).
 - Inspection results, job notes and generated reports.
 - Company certificate templates and generated documents.
 

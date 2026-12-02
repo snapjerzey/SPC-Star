@@ -22,13 +22,14 @@ public sealed class MachineCounterSchedule(ISpcRepository repository)
         var run = completions.FirstOrDefault(item =>
             item.InspectionPhase.Equals("Setup", StringComparison.OrdinalIgnoreCase) ||
             item.InspectionPhase.Equals("Set Up", StringComparison.OrdinalIgnoreCase) ||
-            item.InspectionPhase.Equals("Startup", StringComparison.OrdinalIgnoreCase));
-        var firstCounter = (run?.MachineCounter ?? 0) + first;
+            item.InspectionPhase.Equals("Startup", StringComparison.OrdinalIgnoreCase) ||
+            IsCoilChange(item.InspectionPhase));
+        var firstCounter = (run?.MachineCounter ?? 0) + (run is not null && IsCoilChange(run.InspectionPhase) ? every : first);
 
-        // Keep each interval on the same run's grid, so checks stack. A late or
-        // extra inspection satisfies only reached points; it cannot move the grid.
+        // A completed reading starts its next interval at the actual counter,
+        // regardless of phase. Unmeasured longer-interval checks remain due.
         foreach (var completion in completions
-            .Where(item => item != run && (run is null || item.CompletedAt >= run.CompletedAt) && item.MachineCounter >= firstCounter)
+            .Where(item => item != run && (run is null || item.CompletedAt >= run.CompletedAt))
             .OrderByDescending(item => item.MachineCounter))
         {
             measurementsById ??= repository.Measurements.ToDictionary(item => item.Id);
@@ -37,9 +38,13 @@ public sealed class MachineCounterSchedule(ISpcRepository repository)
                 reading.PartNum.Equals(partNum.Trim(), StringComparison.OrdinalIgnoreCase) &&
                 reading.ProcessCode.Equals(processCode.Trim(), StringComparison.OrdinalIgnoreCase) &&
                 reading.OperationSeq == operationSeq &&
-                reading.CharacteristicName.Equals(characteristicName, StringComparison.OrdinalIgnoreCase)))
-                return firstCounter + ((completion.MachineCounter!.Value - firstCounter) / every + 1) * every;
+                InspectionSamplePositionRules.MatchesSavedName(partNum, characteristicName, reading.CharacteristicName)))
+                return completion.MachineCounter!.Value + every;
         }
         return firstCounter;
     }
+
+    private static bool IsCoilChange(string phase) =>
+        phase.Equals("Coil Change", StringComparison.OrdinalIgnoreCase) ||
+        phase.Equals("CoilChange", StringComparison.OrdinalIgnoreCase);
 }

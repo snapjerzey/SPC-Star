@@ -1,3 +1,4 @@
+using System.Globalization;
 using SPCStar.Core.Domain;
 using SPCStar.Core.Infrastructure;
 
@@ -229,9 +230,9 @@ public sealed class QaSummaryExportService(ISpcRepository repository)
             ["CharacteristicName"] = row.CharacteristicName,
             ["CharacteristicType"] = row.CharacteristicType.ToString(),
             ["UnitOfMeasure"] = row.UnitOfMeasure,
-            ["Nominal"] = row.Nominal?.ToString("0.#####") ?? "",
-            ["LSL"] = row.Lsl?.ToString("0.#####") ?? "",
-            ["USL"] = row.Usl?.ToString("0.#####") ?? "",
+            ["Nominal"] = row.Nominal?.ToString(CultureInfo.InvariantCulture) ?? "",
+            ["LSL"] = row.Lsl?.ToString(CultureInfo.InvariantCulture) ?? "",
+            ["USL"] = row.Usl?.ToString(CultureInfo.InvariantCulture) ?? "",
             ["Mean"] = row.Mean?.ToString("0.#####") ?? string.Empty,
             ["Min"] = row.Min?.ToString("0.#####") ?? string.Empty,
             ["Max"] = row.Max?.ToString("0.#####") ?? string.Empty,
@@ -336,8 +337,8 @@ public sealed class QaSummaryExportService(ISpcRepository repository)
             ["StdDev"] = row.StdDev?.ToString("0.#####") ?? string.Empty,
             ["Count"] = row.Count.ToString(),
             ["OutOfSpecExcluded"] = row.OutOfSpecExcludedCount.ToString(),
-            ["LSL"] = row.Lsl?.ToString("0.#####") ?? string.Empty,
-            ["USL"] = row.Usl?.ToString("0.#####") ?? string.Empty,
+            ["LSL"] = row.Lsl?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            ["USL"] = row.Usl?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             ["PassFailStatus"] = row.PassFailStatus.ToString()
         });
 

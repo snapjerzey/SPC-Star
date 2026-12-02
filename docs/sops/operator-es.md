@@ -1,6 +1,6 @@
 # SPC-Star SOP del operador
 
-Actualizado el 21 de octubre de 2026.
+Actualizado el 24 de noviembre de 2026.
 
 Use este procedimiento para cargar un trabajo, registrar inspecciones, corregir errores de entrada e informar problemas.
 
@@ -28,6 +28,8 @@ Complete y envíe la inspección inicial requerida antes de pasar a la siguiente
 
 Complete los campos específicos en Job Data. Pulse Save Job Data y compruebe la confirmación. Para Wire Shipment Number, compare el número con la identificación del material. Los datos permanecen entre fases e inicios de sesión hasta que se cambien y guarden.
 
+Para agujas perforadas, guarde NM Job # para piezas Taperpoint o Polisher Job # para piezas Cutting Edge una vez por trabajo. No vuelva a introducir un número sin cambios en cada inspección. El trabajo seleccionado ya identifica el trabajo de perforado.
+
 1. En Materials, lea el nombre, número de pieza y descripción de cada fila.
 2. Al comenzar el trabajo, introduzca cada lote requerido y seleccione Material issue at job start. Pulse Save Material Lot.
 3. Compruebe Current lot en todas las filas requeridas. Los lotes iniciales deben estar guardados antes de comenzar la inspección.
@@ -41,9 +43,13 @@ Introduzca el Machine Counter completo. Lea el mensaje inmediatamente a su lado:
 
 Introduzca el Box # completo cuando corresponda. Use Tab o Enter al terminar. Son campos de conteo/identificación, no dimensiones. No cambie un conteo para forzar otro calendario de inspección.
 
+Para agujas perforadas, Serial Number / Box Number es el primer elemento después de Machine Counter. Introduzca el número completo de la caja inspeccionada y pulse Tab o Enter. Se introduce con cada inspección; no es un dato persistente de Job Data.
+
+Para corregir Machine Counter en una inspección propia completada o fallida, busque su aviso en Job History de esta pantalla y pulse Edit Machine Count. Introduzca el conteo correcto y el motivo, luego Save Count. Mantenga el orden de los conteos. Las mediciones y el resultado no cambian.
+
 Use el contador real de la máquina, no un conteo desde cero para el trabajo. El trabajo puede comenzar en cualquier número. El conteo no debe retroceder. Después de un cambio de herramental, realice Setup y Startup requeridos antes de continuar In Process.
 
-Los controles por cantidad se acumulan desde el contador inicial de la corrida. Por ejemplo, con inicio en 100 y frecuencias de 2,000, 4,000 y 8,000 piezas: en 2,100 haga los controles de 2,000; en 4,100 los de 2,000 y 4,000; en 8,100 los tres grupos. Use las frecuencias indicadas para su pieza. Una inspección tardía o Coil Change no desplaza estos puntos. Para una falla, siga las instrucciones de repetición abajo.
+Los controles por cantidad se acumulan desde el contador inicial de la corrida. Por ejemplo, con inicio en 100 y frecuencias de 2,000, 4,000 y 8,000 piezas: en 2,100 haga los controles de 2,000; en 4,100 los de 2,000 y 4,000; en 8,100 los tres grupos. Use las frecuencias indicadas para su pieza. El siguiente intervalo de cada elemento usa el conteo real guardado; los elementos no medidos mantienen su propio vencimiento. Setup, Startup y Coil Change pueden realizarse cuando corresponda sin esperar el intervalo In Process. Para una falla, siga las instrucciones de repetición abajo.
 
 ## 5. Leer el elemento de inspección
 

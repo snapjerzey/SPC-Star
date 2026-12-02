@@ -1,4 +1,5 @@
 using SPCStar.Core.Domain;
+using System.Text.Json;
 
 namespace SPCStar.Core.Infrastructure;
 
@@ -31,6 +32,67 @@ internal sealed record RepositorySnapshot(
     List<MaterialChangeLog> MaterialChanges,
     List<ChangeHistoryEntry>? ChangeHistory = null)
 {
+    public RepositorySnapshot WithConfiguration(RepositorySnapshot setup, ConfigurationArea area) => this with
+    {
+        Parts = area.HasFlag(ConfigurationArea.PartsAndInspections) ? setup.Parts : Parts,
+        Processes = area.HasFlag(ConfigurationArea.PartsAndInspections) ? setup.Processes : Processes,
+        Operations = area.HasFlag(ConfigurationArea.PartsAndInspections) ? setup.Operations : Operations,
+        Characteristics = area.HasFlag(ConfigurationArea.PartsAndInspections) ? setup.Characteristics : Characteristics,
+        SpecLimits = area.HasFlag(ConfigurationArea.PartsAndInspections) ? setup.SpecLimits : SpecLimits,
+        InspectionPlans = area.HasFlag(ConfigurationArea.PartsAndInspections) ? setup.InspectionPlans : InspectionPlans,
+        PartJobDataFields = area.HasFlag(ConfigurationArea.PartsAndInspections) ? setup.PartJobDataFields : PartJobDataFields,
+        PartMaterialFields = area.HasFlag(ConfigurationArea.PartsAndInspections) ? setup.PartMaterialFields : PartMaterialFields,
+        ControlLimits = area.HasFlag(ConfigurationArea.PartsAndInspections) ? setup.ControlLimits : ControlLimits,
+        Users = area.HasFlag(ConfigurationArea.Users) ? setup.Users : Users,
+        Roles = area.HasFlag(ConfigurationArea.Users) ? setup.Roles : Roles,
+        Resources = area.HasFlag(ConfigurationArea.Machines) ? setup.Resources : Resources,
+        Settings = area.HasFlag(ConfigurationArea.Rules) ? setup.Settings : Settings,
+        Jobs = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.Jobs : Jobs,
+        Devices = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.Devices : Devices,
+        Measurements = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.Measurements : Measurements,
+        MeasurementEditAudits = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.MeasurementEditAudits : MeasurementEditAudits,
+        MachineCounterEditAudits = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.MachineCounterEditAudits : MachineCounterEditAudits,
+        JobNotes = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.JobNotes : JobNotes,
+        JobPhaseCompletions = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.JobPhaseCompletions : JobPhaseCompletions,
+        FailedInspections = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.FailedInspections : FailedInspections,
+        JobTags = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.JobTags : JobTags,
+        Alerts = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.Alerts : Alerts,
+        RuleViolations = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.RuleViolations : RuleViolations,
+        AlertOverrides = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.AlertOverrides : AlertOverrides,
+        MaterialChanges = area.HasFlag(ConfigurationArea.OperationalRecords) ? setup.MaterialChanges : MaterialChanges,
+        ChangeHistory = (ChangeHistory ?? []).Concat((setup.ChangeHistory ?? [])
+            .Where(entry => !(ChangeHistory ?? []).Any(existing => existing.Id == entry.Id))).ToList()
+    };
+
+    public RepositorySnapshot StageOperational(string? jobNum, JsonSerializerOptions options)
+    {
+        jobNum = string.IsNullOrWhiteSpace(jobNum) ? null : jobNum.Trim();
+        bool Selected(string job) => jobNum is null || string.Equals(job, jobNum, StringComparison.OrdinalIgnoreCase);
+        List<T> Copy<T>(List<T> rows, Func<T, bool> select)
+        {
+            var copies = JsonSerializer.Deserialize<List<T>>(JsonSerializer.Serialize(rows.Where(select).ToList(), options), options)!;
+            var index = 0;
+            return rows.Select(row => select(row) ? copies[index++] : row).ToList();
+        }
+        var alertIds = Alerts.Where(row => Selected(row.JobNum)).Select(row => row.Id).ToHashSet();
+        // Clone mutable records for this job, not the entire inspection database on every keystroke.
+        return this with
+        {
+            Jobs = Copy(Jobs, row => Selected(row.JobNum)), Devices = Copy(Devices, _ => true),
+            Measurements = Copy(Measurements, row => Selected(row.JobNum)),
+            MeasurementEditAudits = Copy(MeasurementEditAudits ?? [], row => Selected(row.JobNum)),
+            MachineCounterEditAudits = Copy(MachineCounterEditAudits ?? [], row => Selected(row.JobNum)),
+            JobNotes = Copy(JobNotes ?? [], row => Selected(row.JobNum)),
+            JobPhaseCompletions = Copy(JobPhaseCompletions ?? [], row => Selected(row.JobNum)),
+            FailedInspections = Copy(FailedInspections ?? [], row => Selected(row.JobNum)),
+            JobTags = Copy(JobTags ?? [], row => Selected(row.JobNum)),
+            Alerts = Copy(Alerts, row => Selected(row.JobNum)),
+            RuleViolations = Copy(RuleViolations, row => jobNum is null || alertIds.Contains(row.AlertId)),
+            AlertOverrides = Copy(AlertOverrides, row => Selected(row.JobNum)),
+            MaterialChanges = Copy(MaterialChanges, row => Selected(row.JobNum))
+        };
+    }
+
     public static RepositorySnapshot FromRepository(ISpcRepository repository)
     {
         return new RepositorySnapshot(

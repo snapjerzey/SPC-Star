@@ -52,7 +52,8 @@ public sealed record WorkContextDto(
     WorkCapabilityDto Capability,
     IReadOnlyList<ChartPoint> RecentMeasurements,
     long MinimumMachineCounter = 0,
-    long? NextMachineCounterDue = null);
+    long? NextMachineCounterDue = null,
+    IReadOnlyList<SampleWatchStatusDto>? SampleWatches = null);
 
 public sealed record WorkCapabilityDto(
     decimal? Mean,
@@ -140,7 +141,7 @@ public sealed class WorkContextService(
                 alert.JobNum.Equals(request.JobNum, StringComparison.OrdinalIgnoreCase) &&
                 alert.PartNum.Equals(request.PartNum, StringComparison.OrdinalIgnoreCase) &&
                 alert.ResourceId.Equals(request.ResourceId, StringComparison.OrdinalIgnoreCase) &&
-                alert.CharacteristicName.Equals(request.CharacteristicName, StringComparison.OrdinalIgnoreCase))
+                InspectionSamplePositionRules.MatchesSavedName(request.PartNum, request.CharacteristicName, alert.CharacteristicName))
             .OrderByDescending(alert => alert.LockedAt)
             .Select(alert => new ActiveLockDto(alert.Id, alert.CharacteristicName, alert.RuleTriggered, alert.LockedAt, alert.OperatorUserId, alert.Detail))
             .FirstOrDefault();
@@ -159,11 +160,20 @@ public sealed class WorkContextService(
                 alert.JobNum.Equals(request.JobNum, StringComparison.OrdinalIgnoreCase) &&
                 alert.PartNum.Equals(request.PartNum, StringComparison.OrdinalIgnoreCase) &&
                 alert.ResourceId.Equals(request.ResourceId, StringComparison.OrdinalIgnoreCase) &&
-                alert.CharacteristicName.Equals(request.CharacteristicName, StringComparison.OrdinalIgnoreCase))
+                InspectionSamplePositionRules.MatchesSavedName(request.PartNum, request.CharacteristicName, alert.CharacteristicName))
             .OrderByDescending(alert => alert.LockedAt)
             .Select(alert => new ProcessWarningDto(alert.Id, alert.CharacteristicName, alert.RuleTriggered, alert.LockedAt, alert.OperatorUserId,
                 alert.NormalWatchInspections > 0 ? $"{alert.Detail} Recovery: {alert.NormalWatchInspections} of {repository.Settings.CustomDriftRule.Options.RecoveryInspections} normal inspections." : alert.Detail))
             .FirstOrDefault();
+
+        var sampleWatches = SampleWatchService.Build(repository, request, plan);
+        if (sampleWatches is not null)
+        {
+            var watching = sampleWatches.Where(item => item.IsWatch).ToArray();
+            processWarning = watching.Length == 0 ? null : new ProcessWarningDto(
+                watching[0].LastMeasurementId ?? Guid.Empty, request.CharacteristicName, RuleTriggered.CustomRuleTriggered,
+                request.Now, "", string.Join(" ", watching.Select(item => $"{item.Lane}: {item.Detail}")));
+        }
 
         return new WorkContextDto(
             request,
@@ -181,7 +191,8 @@ public sealed class WorkContextService(
             plan?.FrequencyType == FrequencyType.Quantity && plan.FrequencyUnit is FrequencyUnit.Pieces or FrequencyUnit.Box
                 ? schedule.NextDue(request.JobNum, request.PartNum, request.ProcessCode, request.OperationSeq,
                     request.CharacteristicName, plan.FrequencyValue, plan.FirstDueValue)
-                : null);
+                : null,
+            sampleWatches);
     }
 
     private WorkCapabilityDto BuildCapability(WorkContextRequest request, InspectionPlanSetupDto? plan)

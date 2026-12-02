@@ -2,7 +2,7 @@
 
 Internal SPC platform for manufacturing inspection, drift detection, lock overrides, material traceability, job handoff notes, setup management, and QA exports.
 
-Current software version: **1.4.3**. Company databases, setup workbooks, source-sheet
+Current software version: **1.4.8**. Company databases, setup workbooks, source-sheet
 exports, certificate templates and private audit fixtures are not distributed in
 this repository. See [GitHub Data Boundary](docs/github-data-boundary.md).
 

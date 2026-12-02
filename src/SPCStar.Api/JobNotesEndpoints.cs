@@ -7,15 +7,17 @@ public static class JobNotesEndpoints
     {
         app.MapPost("/admin/job-notes/{noteId:guid}/replies", (Guid noteId, JobNoteReplyEntry request,
             HttpContext context, AuthSessionService auth, PermissionService permissions,
-            JobNoteService notes, SPCStar.Core.Infrastructure.IRepositoryPersistence persistence) =>
+            SPCStar.Core.Infrastructure.ISpcRepository repository, SetupWriteEndpoint writes) =>
         {
             var user = context.Request.Headers["X-SPCStar-User"].ToString();
             if (!auth.ValidateSession(user, context.Request.Headers["X-SPCStar-Session"].ToString()) ||
                 !permissions.UserHasPermission(user, PermissionNames.CanViewChangeHistory)) return Results.StatusCode(403);
-            var result = notes.AddReply(noteId, user, request);
+            return writes.RunOperational(repository.JobNotes.FirstOrDefault(note => note.Id == noteId)?.JobNum, staged =>
+            {
+            var result = new JobNoteService(staged).AddReply(noteId, user, request);
             if (!result.Succeeded) return Results.BadRequest(new { errors = result.Errors });
-            persistence.SaveChanges();
             return Results.Ok(result.Value);
+            });
         });
         app.MapGet("/admin/job-notes", (HttpContext context, AuthSessionService auth,
             PermissionService permissions, JobNoteService notes, string? search, string? partNum,

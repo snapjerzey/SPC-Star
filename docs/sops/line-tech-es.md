@@ -1,6 +1,6 @@
 # SPC-Star SOP del técnico de línea
 
-Actualizado el 21 de octubre de 2026.
+Actualizado el 24 de noviembre de 2026.
 
 ## 1. Entrar e identificar el trabajo
 
@@ -21,6 +21,8 @@ Los campos de pieza/trabajo sugieren registros relacionados. Si no aparece el tr
 
 Revise datos requeridos y confirmación de Save Job Data. Compare Wire Shipment Number con la identificación del material. Los datos permanecen entre fases y sesiones hasta cambiarlos y guardarlos.
 
+Las piezas Taperpoint perforadas conservan NM Job #; las Cutting Edge perforadas conservan Polisher Job #. Guarde ese número una vez y actualícelo solo cuando cambie. El trabajo seleccionado identifica el trabajo de perforado.
+
 Revise cada fila y Current lot. Los lotes iniciales requeridos se guardan con Material issue at job start antes de inspeccionar. Para reemplazos, seleccione Material change, introduzca el lote en su fila y Save Material Lot. Compruebe Current lot después.
 
 Filas separadas representan materiales o identidades de lote distintas aunque coincida el número de pieza. No combine lotes internos/de proveedor ni suponga que una fila cubre otra. Solicite a QA corregir un lote guardado incorrecto; no invente otra entrega para ocultarlo.
@@ -29,7 +31,9 @@ Filas separadas representan materiales o identidades de lote distintas aunque co
 
 Revise Machine Counter y su mensaje de vencimiento. Los elementos pueden tener frecuencias distintas. Tab/Enter sigue el orden mostrado. Introduzca Box # completo cuando corresponda; no modifique conteos para forzar inspecciones.
 
-Use el contador real de la máquina; puede comenzar en cualquier número y no debe retroceder. Después de cambiar herramental, complete Setup y Startup requeridos antes de In Process. Los controles se acumulan desde el inicio de la corrida: con inicio en 100, controles de 2,000/4,000/8,000 corresponden en 2,100, 4,100 y 8,100, incluyendo en cada punto los grupos menores que también vencen. Una inspección tardía o Coil Change no desplaza el calendario. Una falla requiere repetición inmediata, como se explica abajo.
+En agujas perforadas, Serial Number / Box Number es el primer elemento después de Machine Counter, no un campo Job Data. Introduzca el número completo con cada inspección. El operador puede usar Edit Machine Count en el aviso de su propia inspección completada/fallida en Job History de esta pantalla, introducir el conteo y motivo y pulsar Save Count. Solo cambia el conteo y queda registrada la corrección.
+
+Use el contador real de la máquina; puede comenzar en cualquier número y no debe retroceder. Después de cambiar herramental, complete Setup y Startup requeridos antes de In Process. Los controles se acumulan desde el inicio de la corrida: con inicio en 100, controles de 2,000/4,000/8,000 corresponden en 2,100, 4,100 y 8,100, incluyendo en cada punto los grupos menores que también vencen. El siguiente intervalo de cada elemento medido usa su conteo real guardado; los no medidos mantienen su vencimiento. Setup, Startup y Coil Change no esperan a que venza In Process. Una falla requiere repetición inmediata, como se explica abajo.
 
 Siga orden, herramienta, unidades, límites y etiquetas de muestra/posición. Introduzca la lectura real con ceros finales. El avance automático espera un segundo después de los decimales esperados; otro dígito reinicia la pausa. Tab/Enter termina la entrada. Box # no tiene un número fijo de dígitos y termina con Tab/Enter.
 

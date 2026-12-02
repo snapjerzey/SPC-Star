@@ -1,5 +1,6 @@
 using SPCStar.Core.Domain;
 using SPCStar.Core.Infrastructure;
+using System.Globalization;
 
 namespace SPCStar.Core.Services;
 
@@ -34,7 +35,9 @@ public sealed record ChartDataSet(
     decimal? LowerControlLimit,
     decimal? UpperControlLimit,
     decimal? LowerSpecLimit,
-    decimal? UpperSpecLimit);
+    decimal? UpperSpecLimit,
+    string? LowerSpecLimitText = null,
+    string? UpperSpecLimitText = null);
 
 public sealed class ChartDataService(ISpcRepository repository)
 {
@@ -92,7 +95,9 @@ public sealed class ChartDataService(ISpcRepository repository)
             limits?.Lcl,
             limits?.Ucl,
             specs?.Lsl,
-            specs?.Usl);
+            specs?.Usl,
+            specs?.Lsl?.ToString(CultureInfo.InvariantCulture),
+            specs?.Usl?.ToString(CultureInfo.InvariantCulture));
     }
 
     private ControlLimitSet? FindControlLimits(InspectionMeasurement measurement)
@@ -104,7 +109,7 @@ public sealed class ChartDataService(ISpcRepository repository)
             limit.CharacteristicName.Equals(measurement.CharacteristicName, StringComparison.OrdinalIgnoreCase));
     }
 
-    private SpecLimit? FindSpecLimits(InspectionMeasurement measurement)
+    private (decimal? Lsl, decimal? Usl)? FindSpecLimits(InspectionMeasurement measurement)
     {
         var part = repository.Parts.FirstOrDefault(item => item.PartNum.Equals(measurement.PartNum, StringComparison.OrdinalIgnoreCase));
         var process = repository.Processes.FirstOrDefault(item => item.ProcessCode.Equals(measurement.ProcessCode, StringComparison.OrdinalIgnoreCase));
@@ -126,9 +131,13 @@ public sealed class ChartDataService(ISpcRepository repository)
             item.OperationId == operation.Id &&
             item.Name.Equals(measurement.CharacteristicName, StringComparison.OrdinalIgnoreCase));
 
-        return characteristic is null
-            ? null
-            : repository.SpecLimits.FirstOrDefault(item => item.CharacteristicId == characteristic.Id);
+        if (characteristic is null) return null;
+        var plan = repository.InspectionPlans.FirstOrDefault(item => item.CharacteristicId == characteristic.Id &&
+            item.InspectionPhase.Equals(measurement.InspectionPhase, StringComparison.OrdinalIgnoreCase));
+        // A configured phase is authoritative, including deliberately absent limits.
+        if (plan is not null) return (plan.Lsl, plan.Usl);
+        var legacy = repository.SpecLimits.FirstOrDefault(item => item.CharacteristicId == characteristic.Id);
+        return legacy is null ? null : (legacy.Lsl, legacy.Usl);
     }
 
     private static bool Matches(string? filter, string value)

@@ -1,6 +1,6 @@
 # SPC-Star QA SOP
 
-Updated October 21, 2026.
+Updated November 24, 2026.
 
 ## 1. Sign in and navigate
 
@@ -20,7 +20,11 @@ Check Save Job Data and Save Material Lot confirmations. Issue required initial 
 
 Machine Counter controls quantity-based due messages. Box # is entered completely. Follow item order and sample/location labels. Saved LSL/USL precision controls the expected measurement decimals; advance waits one second for further typing. Tab/Enter finishes an entry. Connected indicators must deliver the full reading without an added prefix.
 
-Use the actual machine counter, which can start at any number and must not go backward. Required Setup and Startup establish the current run after a tooling changeover. Quantity checks stack from that starting count: if it is 100, 2,000-part checks fall at 2,100; at 4,100 include both the 2,000- and 4,000-part checks; at 8,100 include the 2,000-, 4,000- and 8,000-part checks. Use only the frequencies configured for the part. Late or extra inspections and Coil Change do not shift these scheduled points.
+For drilled needles, Serial Number / Box Number is the first record-only inspection item after Machine Counter and is entered with each inspection. NM Job # on Taperpoint and Polisher Job # on Cutting Edge are saved once in Job Data and persist until changed. There is no separate Driller Job entry. Device-fed Hole Dia. fields start blank.
+
+Operators can correct the Machine Counter on their own completed/failed notices in Inspect Job History with Edit Machine Count, a corrected count, a reason and Save Count. The correction is recorded and scheduling refreshes; measurements and pass/fail results remain unchanged. QA retains its existing authorized history-edit access.
+
+Use the actual machine counter, which can start at any number and must not go backward. Required Setup and Startup establish the current run after a tooling changeover. Quantity checks stack from that starting count: if it is 100, 2,000-part checks fall at 2,100; at 4,100 include both the 2,000- and 4,000-part checks; at 8,100 include the 2,000-, 4,000- and 8,000-part checks. Use only the frequencies configured for the part. Each measured item's next interval uses its actual saved inspection counter; items not measured keep their own due points. Setup, Startup and Coil Change can be performed without waiting for In Process to become due.
 
 Attributes use one Accept/Reject for the lot while retaining the required quantity to check. Calculated Removal uses corresponding Raw minus Polished readings. Pin-based Hole Diameter stores the diameter associated with the entered pin and assigned block. Do not alter a requirement to make an incorrect entry pass.
 
@@ -72,14 +76,14 @@ Spec Limit Only checks measured values against specifications without drift patt
 Click Configure on Custom Rule. Set its name and the following controls, then review the summary and Save Custom Protocol:
 
 1. Enable custom Watch rules enables its advisory warnings. Disabling it does not remove individual out-of-spec checks for an item using Custom Rule.
-2. Directional Drift uses one variable average per completed inspection. Select consecutive completed inspections and upper, lower or either-limit direction. The first average starts comparison; later averages must move in the selected direction. Choose whether equal averages and reversing averages restart the count.
+2. Directional Drift uses saved individual samples. Select consecutive samples and upper, lower or either-limit direction. Each side and measuring location has its own sequence. Choose whether equal or reversing samples restart the count.
 3. Near Specification Limits checks individual samples in a warning zone. Use percent of LSL-to-USL span or exact distance inside a limit. One-sided specs require exact distance because no two-sided span exists.
-4. Repeated Near-Limit Inspections sets how many of the last completed inspections contain a warning-zone sample. Upper/lower results count separately.
-5. Show Watch when uses Any or All enabled conditions. With All, the combined warning is evaluated on submission.
-6. Normal completed inspections before OK sets recovery. All enabled conditions must clear; a new warning restarts recovery.
+4. Repeated Near-Limit Samples sets how many of the last saved samples are in the warning zone. Upper/lower results count separately.
+5. Show Watch when uses Any or All enabled conditions. With All, the combined warning is evaluated after each sample is saved.
+6. Normal samples before OK sets recovery. Recovery samples must move back toward nominal and all enabled conditions must clear; a new warning restarts recovery.
 7. Add protocol notes and verify the item uses Custom Rule or inherits a Custom global default.
 
-Sides/spindles remain separate variables. Incomplete/failed inspections do not count as completed trend averages; sample size one uses its reading. WATCH is yellow and advisory; individual out-of-spec samples still lock under Custom Rule. WATCH returns to OK after configured recovery. Warning measurements are yellow in Ledger/export; standalone WATCH events are not added to Job History.
+Distinct sides, spindles and measuring locations have separate sample sequences. Saving an out-of-spec reading still locks immediately. WATCH is yellow and advisory; individual out-of-spec samples still lock under Custom Rule. WATCH returns to OK after configured recovery. Warning measurements are yellow in Ledger/export; standalone WATCH events are not added to Job History.
 
 ## 8. Data > Ledger and corrections
 

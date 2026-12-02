@@ -15,7 +15,7 @@ function setup() {
     machineCounterBelowJobMinimum: () => false,
     minimumJobMachineCounter: () => 189000,
     formatInteger: value => Number(value).toLocaleString('en-US')});
-  for (const name of ['planUsesMachineCounterFrequency', 'planRequiresReinspection', 'planIsDueAtCurrentMachineCounter', 'dueStatusForPlan', 'updateMachineCounterDueMessage']) {
+  for (const name of ['isBoxNumberJobDataField', 'isBoxNumberInspectionPlan', 'planUsesMachineCounterFrequency', 'planRequiresReinspection', 'planIsDueAtCurrentMachineCounter', 'dueStatusForPlan', 'updateMachineCounterDueMessage']) {
     const start = source.indexOf(`function ${name}(`);
     vm.runInContext(source.slice(start, source.indexOf('\nfunction ', start + 1)), c);
   }

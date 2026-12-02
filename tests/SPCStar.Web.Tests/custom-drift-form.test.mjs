@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 const source=fs.readFileSync(new URL('../../src/SPCStar.Api/wwwroot/app.js',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../../src/SPCStar.Api/wwwroot/index.html',import.meta.url),'utf8');
-test('Custom drift form explicitly uses completed averages and offers no lock response',()=>{
+test('Custom drift form explicitly uses saved samples and offers no lock response',()=>{
  const form=html.slice(html.indexOf('<form id="customRuleForm"'),html.indexOf('<p id="customRuleMessage"'));
- assert.match(form,/one average per variable per completed inspection/);
+ assert.match(form,/individual saved samples, evaluated in entry order/);
  assert.match(form,/yellow Watch warning only/);
  assert.doesNotMatch(form,/Sigma threshold|Lock inspection|Recent point window/);
 });
-test('Custom settings always save warning-only completed-inspection count and direction',()=>{
+test('Custom settings always save warning-only sample count and direction',()=>{
  const nodes={customRuleName:{value:'Drift'},customWindowSize:{value:'5'},customDirection:{value:'Below'},customRuleNotes:{value:''},customRuleSummary:{}};
  const c=vm.createContext({$:id=>nodes[id]});
  for(const name of ['defaultCustomWatchOptions','customWatchFields','customWatchOptionsPayload','customRulePayload','updateCustomRuleSummary']){
@@ -24,5 +24,5 @@ test('Custom settings always save warning-only completed-inspection count and di
  const payload=c.customRulePayload();
  assert.equal(payload.windowSize,5);assert.equal(payload.direction,'Below');assert.equal(payload.warningBehavior,'Warning');assert.equal(payload.includeWesternElectric,false);
  assert.equal(payload.options.zonePercent,10);assert.equal(payload.options.nearLimitEnabled,true);
- c.updateCustomRuleSummary();assert.match(nodes.customRuleSummary.textContent,/5 consecutive completed inspection averages/);assert.match(nodes.customRuleSummary.textContent,/lower specification limit/);
+ c.updateCustomRuleSummary();assert.match(nodes.customRuleSummary.textContent,/5 consecutive saved samples/);assert.match(nodes.customRuleSummary.textContent,/lower specification limit/);
 });

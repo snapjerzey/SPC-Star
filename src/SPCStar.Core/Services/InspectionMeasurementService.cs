@@ -17,7 +17,8 @@ public sealed record InspectionMeasurementEntry(
     string? ClientRecordId = null,
     DateTimeOffset? SubmittedAt = null,
     string InspectionPhase = "In Process",
-    int? GagePinNumber = null);
+    int? GagePinNumber = null,
+    int? SampleIndex = null);
 
 public sealed record CompleteInspectionRequest(
     string JobNum,
@@ -59,6 +60,14 @@ public sealed class InspectionMeasurementService(
     public ServiceResult<InspectionMeasurement> EnterMeasurement(InspectionMeasurementEntry entry)
     {
         var errors = Validate(entry);
+        var sampleCharacteristic = FindCharacteristic(entry);
+        var samplePlan = repository.InspectionPlans.FirstOrDefault(p => p.CharacteristicId == sampleCharacteristic?.Id &&
+            p.InspectionPhase.Equals(NormalizeInspectionPhase(entry.InspectionPhase), StringComparison.OrdinalIgnoreCase));
+        if (InspectionSamplePositionRules.IsGroupedLayout(sampleCharacteristic?.SampleLayout) && entry.SampleIndex is null)
+            errors.Add($"{(sampleCharacteristic?.SampleLayout == "LowerUpper" ? "Lower/Upper" : "Front/Back")} entries require a sample position.");
+        if (entry.SampleIndex is not null && (entry.SampleIndex < 0 || samplePlan is not null &&
+            entry.SampleIndex >= (sampleCharacteristic?.Type == CharacteristicType.Attribute ? InspectionSamplePositionRules.IsGroupedLayout(sampleCharacteristic.SampleLayout) ? 2 : 1 : samplePlan.SampleSize)))
+            errors.Add("Sample position is outside the configured inspection sample count.");
         if (entry.Value < 0 && SchneiderContactLocationRules.IsDirectionCheck(entry.PartNum, entry.ProcessCode, entry.CharacteristicName))
             errors.Add("Inside/Outside measurements must be entered as a non-negative magnitude in the matching direction field.");
         if (entry.GagePinNumber is not null)
@@ -138,6 +147,11 @@ public sealed class InspectionMeasurementService(
             InspectionPhase = NormalizeInspectionPhase(entry.InspectionPhase),
             Value = NormalizeMeasurementValue(entry.Value),
             GagePinNumber = entry.GagePinNumber,
+            SampleIndex = entry.SampleIndex,
+            SampleLabel = InspectionSamplePositionRules.CreateLabel(entry.PartNum.Trim(), entry.CharacteristicName.Trim(),
+                NormalizeInspectionPhase(entry.InspectionPhase), samplePlan is not null && sampleCharacteristic is not null
+                    ? RequiredMeasurementCount((samplePlan, sampleCharacteristic)) : 0, entry.SampleIndex, sampleCharacteristic?.SampleLayout,
+                repository.Parts.FirstOrDefault(part => part.PartNum.Equals(entry.PartNum, StringComparison.OrdinalIgnoreCase))?.ProductGroup),
             Timestamp = entry.Timestamp,
             OperatorUserId = entry.OperatorUserId.Trim(),
             OperatorShift = operatorShift,
@@ -270,8 +284,8 @@ public sealed class InspectionMeasurementService(
                 var readings = repository.Measurements.Where(item => ids.Contains(item.Id)).ToArray();
                 var missing = PlansRequiredOrEnteredForCompletion(
                     PlansForPhase(request.PartNum.Trim(), request.ProcessCode.Trim(), request.OperationSeq, phase), readings, request)
-                    .Select(item => new { item.Characteristic.Name, Remaining = RequiredMeasurementCount(item) - readings.Count(reading =>
-                        reading.CharacteristicName.Equals(item.Characteristic.Name, StringComparison.OrdinalIgnoreCase)) })
+                    .Select(item => new { item.Characteristic.Name, Remaining = RequiredMeasurementCount(item) - SelectCompletionReadings(item, readings.Where(reading =>
+                        reading.CharacteristicName.Equals(item.Characteristic.Name, StringComparison.OrdinalIgnoreCase))).Length })
                     .Where(item => item.Remaining > 0)
                     .Select(item => $"{item.Name} ({item.Remaining} more sample{(item.Remaining == 1 ? "" : "s")})");
                 var details = hasClientRecordIds ? string.Join(", ", missing) : "";
@@ -283,7 +297,6 @@ public sealed class InspectionMeasurementService(
         completion.MachineCounter = request.MachineCounter!.Value;
         if (!completion.WatchEvaluated)
         {
-            EvaluateCompletedCustomDrift(completion);
             completion.WatchEvaluated = true;
         }
         return ServiceResult<JobPhaseCompletion>.Ok(completion);
@@ -683,7 +696,7 @@ public sealed class InspectionMeasurementService(
     {
         var schedule = new MachineCounterSchedule(repository);
         var frequency = new InspectionFrequencyService(repository);
-        return plans.Where(item =>
+        var required = plans.Where(item => !InspectionIdentifierRules.IsIdentifier(item.Characteristic.Name)).Where(item =>
         {
             if (candidates.Any(reading => reading.CharacteristicName.Equals(item.Characteristic.Name, StringComparison.OrdinalIgnoreCase))) return true;
             if (item.Plan.Frequency.Type != FrequencyType.Quantity || request.MachineCounter is null) return true;
@@ -693,6 +706,7 @@ public sealed class InspectionMeasurementService(
                 item.Characteristic.Name, item.Plan.Frequency.Value, item.Plan.Frequency.FirstDueValue);
             return request.MachineCounter.Value >= nextDue;
         }).ToArray();
+        return required.Length == 0 ? required : plans.Where(item => InspectionIdentifierRules.IsIdentifier(item.Characteristic.Name) || required.Contains(item)).ToArray();
     }
 
     private IReadOnlyList<Guid> MeasurementIdsForCompletionWindow(
@@ -730,7 +744,7 @@ public sealed class InspectionMeasurementService(
         return BuildCompletionWindow(plans, candidates);
     }
 
-    private static IReadOnlyList<Guid> BuildCompletionWindow(
+    private IReadOnlyList<Guid> BuildCompletionWindow(
         IReadOnlyList<(InspectionPlan Plan, Characteristic Characteristic)> plans,
         IReadOnlyList<InspectionMeasurement> measurements)
     {
@@ -740,15 +754,13 @@ public sealed class InspectionMeasurementService(
         for (var index = plans.Count - 1; index >= 0; index--)
         {
             var plan = plans[index];
-            var matches = measurements
+            var matches = SelectCompletionReadings(plan, measurements
                 .Where(measurement =>
                     measurement.Timestamp <= cursor &&
                     measurement.CharacteristicName.Equals(plan.Characteristic.Name, StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(measurement => measurement.Timestamp)
                 .ThenByDescending(measurement => measurement.SubmittedAt)
-                .ThenByDescending(measurement => measurement.Id)
-                .Take(RequiredMeasurementCount(plan))
-                .ToArray();
+                .ThenByDescending(measurement => measurement.Id));
             if (matches.Length < RequiredMeasurementCount(plan))
             {
                 return [];
@@ -766,20 +778,18 @@ public sealed class InspectionMeasurementService(
             .ToArray();
     }
 
-    private static IReadOnlyList<Guid> BuildClientRecordCompletionSet(
+    private IReadOnlyList<Guid> BuildClientRecordCompletionSet(
         IReadOnlyList<(InspectionPlan Plan, Characteristic Characteristic)> plans,
         IReadOnlyList<InspectionMeasurement> measurements)
     {
         var selected = new List<InspectionMeasurement>();
         foreach (var plan in plans)
         {
-            var matches = measurements
+            var matches = SelectCompletionReadings(plan, measurements
                 .Where(measurement => measurement.CharacteristicName.Equals(plan.Characteristic.Name, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(measurement => measurement.Timestamp)
                 .ThenBy(measurement => measurement.SubmittedAt)
-                .ThenBy(measurement => measurement.Id)
-                .Take(RequiredMeasurementCount(plan))
-                .ToArray();
+                .ThenBy(measurement => measurement.Id));
             if (matches.Length < RequiredMeasurementCount(plan))
             {
                 return [];
@@ -796,7 +806,7 @@ public sealed class InspectionMeasurementService(
             .ToArray();
     }
 
-    private static IReadOnlyList<Guid> BuildLatestCompletionSet(
+    private IReadOnlyList<Guid> BuildLatestCompletionSet(
         IReadOnlyList<(InspectionPlan Plan, Characteristic Characteristic)> plans,
         IReadOnlyList<InspectionMeasurement> measurements)
     {
@@ -804,13 +814,11 @@ public sealed class InspectionMeasurementService(
         foreach (var plan in plans)
         {
             var required = RequiredMeasurementCount(plan);
-            var matches = measurements
+            var matches = SelectCompletionReadings(plan, measurements
                 .Where(measurement => measurement.CharacteristicName.Equals(plan.Characteristic.Name, StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(measurement => measurement.Timestamp)
                 .ThenByDescending(measurement => measurement.SubmittedAt)
-                .ThenByDescending(measurement => measurement.Id)
-                .Take(required)
-                .ToArray();
+                .ThenByDescending(measurement => measurement.Id));
             if (matches.Length < required)
             {
                 return [];
@@ -828,9 +836,31 @@ public sealed class InspectionMeasurementService(
             .ToArray();
     }
 
+    private InspectionMeasurement[] SelectCompletionReadings(
+        (InspectionPlan Plan, Characteristic Characteristic) plan,
+        IEnumerable<InspectionMeasurement> orderedMeasurements)
+    {
+        var candidates = orderedMeasurements.ToArray();
+        var required = RequiredMeasurementCount(plan);
+        var first = candidates.FirstOrDefault();
+        var productGroup = first is null ? null : repository.Parts.FirstOrDefault(part =>
+            part.PartNum.Equals(first.PartNum, StringComparison.OrdinalIgnoreCase))?.ProductGroup;
+        var requiresPositions = InspectionSamplePositionRules.IsGroupedLayout(plan.Characteristic.SampleLayout) ||
+            candidates.Any(measurement => measurement.SampleIndex is not null) ||
+            first is not null && InspectionSamplePositionRules.CreateLabel(first.PartNum, plan.Characteristic.Name,
+                first.InspectionPhase, required, 0, plan.Characteristic.SampleLayout, productGroup) is not null;
+
+        // Legacy unpositioned readings remain usable only for checks without a position-based layout.
+        return requiresPositions
+            ? candidates.Where(measurement => measurement.SampleIndex is >= 0 && measurement.SampleIndex < required)
+                .DistinctBy(measurement => measurement.SampleIndex).Take(required).ToArray()
+            : candidates.DistinctBy(measurement => measurement.Id).Take(required).ToArray();
+    }
+
     private static int RequiredMeasurementCount((InspectionPlan Plan, Characteristic Characteristic) plan)
     {
-        return plan.Characteristic.Type == CharacteristicType.Attribute
+        if (plan.Characteristic.Type == CharacteristicType.Attribute && InspectionSamplePositionRules.IsGroupedLayout(plan.Characteristic.SampleLayout)) return 2;
+        return plan.Characteristic.Type == CharacteristicType.Attribute || InspectionIdentifierRules.IsIdentifier(plan.Characteristic.Name)
             ? 1
             : Math.Max(plan.Plan.SampleSize, 1);
     }
@@ -872,6 +902,7 @@ public sealed class InspectionMeasurementService(
             measurement.PartNum.Equals(entry.PartNum.Trim(), StringComparison.OrdinalIgnoreCase) &&
             measurement.ProcessCode.Equals(entry.ProcessCode.Trim(), StringComparison.OrdinalIgnoreCase) &&
             measurement.OperationSeq == entry.OperationSeq &&
+            (measurement.SampleIndex is null || entry.SampleIndex is null || measurement.SampleIndex == entry.SampleIndex) &&
             measurement.ResourceId.Equals(entry.ResourceId.Trim(), StringComparison.OrdinalIgnoreCase) &&
             measurement.CharacteristicName.Equals(entry.CharacteristicName.Trim(), StringComparison.OrdinalIgnoreCase) &&
             NormalizeInspectionPhase(measurement.InspectionPhase).Equals(NormalizeInspectionPhase(entry.InspectionPhase), StringComparison.OrdinalIgnoreCase);
@@ -955,7 +986,7 @@ public sealed class InspectionMeasurementService(
             alert.JobNum.Equals(entry.JobNum, StringComparison.OrdinalIgnoreCase) &&
             alert.PartNum.Equals(entry.PartNum, StringComparison.OrdinalIgnoreCase) &&
             alert.ResourceId.Equals(entry.ResourceId, StringComparison.OrdinalIgnoreCase) &&
-            alert.CharacteristicName.Equals(entry.CharacteristicName, StringComparison.OrdinalIgnoreCase))
+            InspectionSamplePositionRules.MatchesSavedName(entry.PartNum, entry.CharacteristicName, alert.CharacteristicName))
             .OrderByDescending(alert => alert.LockedAt)
             .FirstOrDefault();
     }
@@ -1030,19 +1061,10 @@ public sealed class InspectionMeasurementService(
         }
 
         var ruleSet = ResolveRuleSet(plan);
-        // Custom drift uses completed inspection averages, never individual entry events.
+        // WATCH evaluates saved individual samples independently of inspection completion.
         if (string.Equals(ruleSet, "Custom", StringComparison.OrdinalIgnoreCase))
         {
-            var spec = FindSpecLimit(measurement);
-            if (spec is not null)
-            {
-                var reasons = CustomWatchEvaluator.Evaluate([], [measurement.Value], spec.Lsl, spec.Usl, repository.Settings.CustomDriftRule, false);
-                if (reasons.Count > 0)
-                {
-                    measurement.WatchReason = string.Join(" ", reasons);
-                    ApplyCustomWatch(measurement, measurement.WatchReason, [measurement.Id], null);
-                }
-            }
+            SampleWatchService.RecordCurrentWatch(repository, measurement);
             return;
         }
         if (string.Equals(ruleSet, "None", StringComparison.OrdinalIgnoreCase) ||
@@ -1121,107 +1143,6 @@ public sealed class InspectionMeasurementService(
         }
     }
 
-    private void EvaluateCompletedCustomDrift(JobPhaseCompletion completion)
-    {
-        var measurements = repository.Measurements.Where(item =>
-            item.JobNum.Equals(completion.JobNum, StringComparison.OrdinalIgnoreCase) &&
-            item.PartNum.Equals(completion.PartNum, StringComparison.OrdinalIgnoreCase) &&
-            item.ProcessCode.Equals(completion.ProcessCode, StringComparison.OrdinalIgnoreCase) &&
-            item.OperationSeq == completion.OperationSeq && item.ResourceId.Equals(completion.ResourceId, StringComparison.OrdinalIgnoreCase) &&
-            NormalizeInspectionPhase(item.InspectionPhase).Equals(NormalizeInspectionPhase(completion.InspectionPhase), StringComparison.OrdinalIgnoreCase)).ToDictionary(item => item.Id);
-        var failedIds = repository.FailedInspections.SelectMany(item => item.MeasurementIds).ToHashSet();
-        var history = repository.JobPhaseCompletions.Where(item => item.CompletedAt <= completion.CompletedAt &&
-            item.JobNum.Equals(completion.JobNum, StringComparison.OrdinalIgnoreCase) &&
-            item.PartNum.Equals(completion.PartNum, StringComparison.OrdinalIgnoreCase) &&
-            item.ProcessCode.Equals(completion.ProcessCode, StringComparison.OrdinalIgnoreCase) &&
-            item.OperationSeq == completion.OperationSeq &&
-            item.ResourceId.Equals(completion.ResourceId, StringComparison.OrdinalIgnoreCase) &&
-            NormalizeInspectionPhase(item.InspectionPhase).Equals(NormalizeInspectionPhase(completion.InspectionPhase), StringComparison.OrdinalIgnoreCase))
-            .OrderBy(item => item.CompletedAt).ThenBy(item => item.CompletionNumber).ToArray();
-        var custom = repository.Settings.CustomDriftRule;
-        foreach (var group in completion.MeasurementIds.Where(measurements.ContainsKey).Select(id => measurements[id])
-            .GroupBy(item => item.CharacteristicName, StringComparer.OrdinalIgnoreCase))
-        {
-            var current = group.First();
-            var characteristic = FindCharacteristic(new(current.JobNum, current.PartNum, current.ProcessCode,
-                current.OperationSeq, current.ResourceId, current.CharacteristicName, current.Value, current.Timestamp,
-                current.OperatorUserId, InspectionPhase: current.InspectionPhase));
-            var plan = FindInspectionPlan(characteristic, current.InspectionPhase);
-            if (characteristic?.Type != CharacteristicType.Variable || !string.Equals(ResolveRuleSet(plan), "Custom", StringComparison.OrdinalIgnoreCase)) continue;
-            var spec = FindSpecLimit(current);
-            if (spec is null || (spec.Lsl is null && spec.Usl is null)) continue;
-
-            // Paired samples are interleaved in the entry form; do not average the two sides/nubs together.
-            var part = repository.Parts.FirstOrDefault(item => item.PartNum.Equals(current.PartNum, StringComparison.OrdinalIgnoreCase));
-            var pairedL3 = part?.ProductGroup.Contains("Cutting Edge", StringComparison.OrdinalIgnoreCase) == true &&
-                !part.ProductGroup.Contains("Drilled", StringComparison.OrdinalIgnoreCase) &&
-                current.CharacteristicName.Contains("L3", StringComparison.OrdinalIgnoreCase) && plan?.SampleSize == 6;
-            var pairedNubs = current.PartNum == "70306" && current.CharacteristicName.Equals("Weld Nub Dia. (2x)", StringComparison.OrdinalIgnoreCase) && plan?.SampleSize == 6;
-            var lanes = pairedL3 || pairedNubs ? 2 : 1;
-            var sets = history.Select(run => run.MeasurementIds.Where(id => measurements.ContainsKey(id) && !failedIds.Contains(id)).Select(id => measurements[id])
-                .Where(item => item.CharacteristicName.Equals(current.CharacteristicName, StringComparison.OrdinalIgnoreCase)).ToArray()).ToArray();
-            var details = new List<string>();
-            var normal = true;
-            var warningIds = new HashSet<Guid>();
-            for (var lane = 0; lane < lanes; lane++)
-            {
-                var values = sets.Select(set => set.Length != plan!.SampleSize || set.Any(item =>
-                    (spec.Lsl.HasValue && item.Value < spec.Lsl) || (spec.Usl.HasValue && item.Value > spec.Usl))
-                    ? null : set.Where((_, index) => index % lanes == lane).Select(item => item.Value).ToArray()).ToArray();
-                var currentValues = group.Where((_, index) => index % lanes == lane).Select(item => item.Value).ToArray();
-                var reasons = CustomWatchEvaluator.Evaluate(values, currentValues, spec.Lsl, spec.Usl, custom, true);
-                normal &= values.LastOrDefault() is not null &&
-                    CustomWatchEvaluator.Evaluate(values, currentValues, spec.Lsl, spec.Usl, custom, true, true).Count == 0;
-                if (reasons.Count == 0) continue;
-                var laneName = pairedL3 ? (lane == 0 ? "Left: " : "Right: ") : pairedNubs ? $"Weld nub {lane + 1}: " : "";
-                details.Add(laneName + string.Join(" ", reasons));
-                foreach (var item in group.Where((_, index) => index % lanes == lane))
-                    item.WatchReason = details[^1];
-                foreach (var item in sets.TakeLast(Math.Max(custom.WindowSize, custom.Options.RepeatedWindow)).SelectMany(set => set.Where((_, index) => index % lanes == lane))) warningIds.Add(item.Id);
-            }
-            var detail = string.Join(" ", details);
-            ApplyCustomWatch(current, detail, warningIds, completion.Id, normal);
-            var stillWatching = repository.Alerts.LastOrDefault(alert => alert.Status == AlertStatus.Warning &&
-                alert.RuleTriggered == RuleTriggered.CustomRuleTriggered && alert.WatchScope == CustomWatchScope(current) &&
-                alert.JobNum == current.JobNum && alert.PartNum == current.PartNum && alert.ResourceId == current.ResourceId && alert.CharacteristicName == current.CharacteristicName);
-            if (stillWatching is not null && details.Count == 0)
-                foreach (var item in group) item.WatchReason = $"{stillWatching.Detail} Recovery: {stillWatching.NormalWatchInspections} of {custom.Options.RecoveryInspections} normal inspections.";
-        }
-    }
-
-    private static string CustomWatchScope(InspectionMeasurement measurement) =>
-        $"{measurement.ProcessCode}|{measurement.OperationSeq}|{NormalizeInspectionPhase(measurement.InspectionPhase)}".ToLowerInvariant();
-
-    private void ApplyCustomWatch(InspectionMeasurement current, string reason, IEnumerable<Guid> evidence, Guid? completionId, bool normal = true)
-    {
-        var scope = CustomWatchScope(current);
-        var alert = repository.Alerts.LastOrDefault(item => item.Status == AlertStatus.Warning && item.RuleTriggered == RuleTriggered.CustomRuleTriggered &&
-            item.JobNum.Equals(current.JobNum, StringComparison.OrdinalIgnoreCase) && item.PartNum.Equals(current.PartNum, StringComparison.OrdinalIgnoreCase) &&
-            item.ResourceId.Equals(current.ResourceId, StringComparison.OrdinalIgnoreCase) && item.CharacteristicName.Equals(current.CharacteristicName, StringComparison.OrdinalIgnoreCase) && item.WatchScope == scope);
-        if (string.IsNullOrEmpty(reason))
-        {
-            if (alert is null || !completionId.HasValue || alert.LastWatchCompletionId == completionId) return;
-            alert.LastWatchCompletionId = completionId;
-            if (!normal) { alert.NormalWatchInspections = 0; return; }
-            alert.NormalWatchInspections++;
-            if (!repository.Settings.CustomDriftRule.Options.Enabled || alert.NormalWatchInspections >= repository.Settings.CustomDriftRule.Options.RecoveryInspections)
-                alert.Status = AlertStatus.Resolved;
-            return;
-        }
-        if (alert is null)
-        {
-            alert = new ProcessAlert { JobNum = current.JobNum, PartNum = current.PartNum, ResourceId = current.ResourceId,
-                CharacteristicName = current.CharacteristicName, OperatorUserId = current.OperatorUserId, OperatorShift = current.OperatorShift,
-                RuleTriggered = RuleTriggered.CustomRuleTriggered, LockedAt = current.Timestamp, Status = AlertStatus.Warning, WatchScope = scope };
-            repository.Alerts.Add(alert);
-            repository.RuleViolations.Add(new RuleViolation { AlertId = alert.Id, RuleTriggered = RuleTriggered.CustomRuleTriggered, DetectedAt = current.Timestamp });
-        }
-        alert.Detail = reason;
-        alert.NormalWatchInspections = 0;
-        if (completionId.HasValue) alert.LastWatchCompletionId = completionId;
-        var violation = repository.RuleViolations.Last(item => item.AlertId == alert.Id);
-        foreach (var id in evidence.Except(violation.MeasurementIds)) violation.MeasurementIds.Add(id);
-    }
 
     private bool HasCompletedHistoryForDrift(InspectionMeasurement measurement)
     {
@@ -1463,7 +1384,7 @@ public sealed class InspectionMeasurementService(
             OperatorUserId = measurement.OperatorUserId,
             OperatorShift = measurement.OperatorShift,
             RuleTriggered = RuleTriggered.SpecLimitViolation,
-            Detail = rejectedPin ? $"Gage pin 7 rejected (auto-fail). Recorded diameter {measurement.Value}." : SpecLimitDetail(measurement, spec!),
+            Detail = WithSamplePosition(measurement, rejectedPin ? $"Gage pin 7 rejected (auto-fail). Recorded diameter {measurement.Value}." : SpecLimitDetail(measurement, spec!)),
             LockedAt = measurement.Timestamp
         };
 
@@ -1556,7 +1477,7 @@ public sealed class InspectionMeasurementService(
             OperatorUserId = measurement.OperatorUserId,
             OperatorShift = measurement.OperatorShift,
             RuleTriggered = RuleTriggered.AttributeRejected,
-            Detail = "Attribute was rejected.",
+            Detail = WithSamplePosition(measurement, "Attribute was rejected."),
             LockedAt = measurement.Timestamp
         };
 
@@ -1580,6 +1501,9 @@ public sealed class InspectionMeasurementService(
         Required(entry.ResourceId, nameof(entry.ResourceId), errors);
         Required(entry.CharacteristicName, nameof(entry.CharacteristicName), errors);
         Required(entry.OperatorUserId, nameof(entry.OperatorUserId), errors);
+        if (InspectionIdentifierRules.IsIdentifier(entry.CharacteristicName) &&
+            (entry.Value < 0 || decimal.Truncate(entry.Value) != entry.Value))
+            errors.Add("Box / Tote / Serial number must be a whole number.");
         if (!IsValidInspectionPhase(entry.InspectionPhase))
         {
             errors.Add("InspectionPhase must be Startup, Setup, In Process, Coil Change, Spool, or End of Spool.");
@@ -1660,6 +1584,9 @@ public sealed class InspectionMeasurementService(
         var detail = string.IsNullOrWhiteSpace(alert.Detail) ? string.Empty : $" {alert.Detail}";
         return $"{alert.CharacteristicName} is locked for job {alert.JobNum} on {alert.ResourceId} due to {RuleText(alert.RuleTriggered)} at {alert.LockedAt:MM/dd/yyyy HH:mm}.{detail} Clear that lock before entering more {alert.CharacteristicName} measurements.";
     }
+
+    private static string WithSamplePosition(InspectionMeasurement measurement, string detail) =>
+        string.IsNullOrWhiteSpace(measurement.SampleLabel) ? detail : $"{measurement.SampleLabel}: {detail}";
 
     private static string SpecLimitDetail(InspectionMeasurement measurement, ResolvedSpecLimit spec)
     {

@@ -43,6 +43,8 @@ public sealed class WriteAccessMiddleware(RequestDelegate next)
         if (path.StartsWith("/setup/",StringComparison.OrdinalIgnoreCase)) return PermissionNames.CanManageInspectionPlans;
         if (path.StartsWith("/review/",StringComparison.OrdinalIgnoreCase) ||
             (method=="PATCH" && path.StartsWith("/material-changes/",StringComparison.OrdinalIgnoreCase))) return PermissionNames.CanEditInspectionHistory;
+        if (method == "PATCH" && path.StartsWith("/jobs/", StringComparison.OrdinalIgnoreCase) &&
+            path.EndsWith("/machine-counter", StringComparison.OrdinalIgnoreCase)) return PermissionNames.CanEnterInspections;
         if (path.StartsWith("/inspections/",StringComparison.OrdinalIgnoreCase) || path.StartsWith("/material-changes",StringComparison.OrdinalIgnoreCase) ||
             path.StartsWith("/alerts/",StringComparison.OrdinalIgnoreCase) ||
             (path.StartsWith("/jobs/",StringComparison.OrdinalIgnoreCase) && (path.EndsWith("/tags",StringComparison.OrdinalIgnoreCase) || path.EndsWith("/notes",StringComparison.OrdinalIgnoreCase))) ||

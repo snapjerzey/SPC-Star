@@ -20,7 +20,10 @@ public sealed record JobInspectionMeasurementDto(
     bool IsOutOfSpec,
     bool IsOutOfControl,
     bool IsWatch = false,
-    string WatchReason = "");
+    string WatchReason = "",
+    int? SampleIndex = null,
+    string? SampleLabel = null,
+    string? ValueText = null);
 
 public sealed record JobReviewDto(
     string PartNum,
@@ -218,7 +221,24 @@ public sealed class JobReviewService(
             isOutOfSpec,
             isOutOfControl,
             !string.IsNullOrWhiteSpace(measurement.WatchReason),
-            measurement.WatchReason);
+            measurement.WatchReason,
+            measurement.SampleIndex,
+            InspectionSamplePositionRules.DisplayLabel(measurement),
+            MeasurementValueText(measurement));
+    }
+
+    private string MeasurementValueText(InspectionMeasurement measurement)
+    {
+        var characteristic = FindCharacteristic(measurement);
+        if (characteristic?.Type == CharacteristicType.Attribute) return measurement.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (InspectionIdentifierRules.IsIdentifier(measurement.CharacteristicName) && decimal.Truncate(measurement.Value) == measurement.Value)
+            return measurement.Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        var plan = repository.InspectionPlans.FirstOrDefault(p => p.CharacteristicId == characteristic?.Id &&
+            NormalizeInspectionPhase(p.InspectionPhase).Equals(NormalizeInspectionPhase(measurement.InspectionPhase), StringComparison.OrdinalIgnoreCase));
+        var legacy = plan is null ? FindSpecLimit(measurement) : null;
+        static int Scale(decimal? number) => number.HasValue ? (decimal.GetBits(number.Value)[3] >> 16) & 0xff : 0;
+        var precision = Math.Max(Scale(measurement.Value), Math.Max(Scale(plan?.Lsl ?? legacy?.Lsl), Scale(plan?.Usl ?? legacy?.Usl)));
+        return measurement.Value.ToString($"F{precision}", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private SpecLimit? FindSpecLimit(InspectionMeasurement measurement)

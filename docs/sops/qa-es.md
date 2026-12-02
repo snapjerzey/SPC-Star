@@ -1,6 +1,6 @@
 # SPC-Star SOP de QA
 
-Actualizado el 21 de octubre de 2026.
+Actualizado el 24 de noviembre de 2026.
 
 ## 1. Entrar y navegar
 
@@ -20,7 +20,11 @@ Compruebe confirmaciones de Save Job Data y Save Material Lot. Registre lotes in
 
 Machine Counter controla los mensajes por cantidad. Box # se escribe completo. Siga orden y posiciones de muestra. La precisión guardada de LSL/USL determina decimales esperados; el avance espera un segundo para más dígitos. Tab/Enter termina la entrada. Los indicadores deben transmitir el valor completo sin prefijo añadido.
 
-Use el contador real de la máquina; puede comenzar en cualquier número y no debe retroceder. Setup y Startup requeridos establecen la corrida actual después de cambiar herramental. Los controles se acumulan desde ese inicio: con inicio en 100, los de 2,000 vencen en 2,100; en 4,100 se incluyen los de 2,000 y 4,000; en 8,100 los de 2,000, 4,000 y 8,000. Use las frecuencias configuradas para la pieza. Inspecciones tardías o adicionales y Coil Change no desplazan estos puntos.
+En agujas perforadas, Serial Number / Box Number es el primer elemento de registro después de Machine Counter y se introduce en cada inspección. NM Job # para Taperpoint y Polisher Job # para Cutting Edge se guardan una vez en Job Data y permanecen hasta cambiarlos. No hay una entrada Driller Job separada. Hole Dia. comienza vacío para recibir la lectura del dispositivo.
+
+El operador puede corregir Machine Counter en avisos de sus propias inspecciones completadas/fallidas en Inspect Job History mediante Edit Machine Count, conteo correcto, motivo y Save Count. Se registra la corrección y se actualiza el vencimiento; no cambian mediciones ni resultado. QA conserva su acceso autorizado para editar historial.
+
+Use el contador real de la máquina; puede comenzar en cualquier número y no debe retroceder. Setup y Startup requeridos establecen la corrida actual después de cambiar herramental. Los controles se acumulan desde ese inicio: con inicio en 100, los de 2,000 vencen en 2,100; en 4,100 se incluyen los de 2,000 y 4,000; en 8,100 los de 2,000, 4,000 y 8,000. Use las frecuencias configuradas para la pieza. El intervalo siguiente de cada elemento medido usa el conteo real guardado; los no medidos mantienen su vencimiento. Setup, Startup y Coil Change pueden realizarse sin esperar a que venza In Process.
 
 Los atributos usan un Accept/Reject por lote sin reducir la muestra física. Removal calculado usa Raw menos Polished correspondientes. Hole Diameter por pasador guarda su diámetro según bloque asignado. Nunca cambie un requisito para aceptar una lectura incorrecta.
 
@@ -72,14 +76,14 @@ Spec Limit Only evalúa especificaciones sin patrones de deriva. No Automatic Ru
 Pulse Configure en Custom Rule. Defina nombre y controles, revise resumen y pulse Save Custom Protocol:
 
 1. Enable custom Watch rules activa avisos. Desactivarlo no elimina la evaluación individual fuera de especificación de un elemento con Custom Rule.
-2. Directional Drift usa un promedio por variable e inspección completada. Seleccione cantidad consecutiva y dirección superior, inferior o ambas. El primer promedio inicia comparación; los siguientes deben avanzar en esa dirección. Elija si promedios iguales o inversión reinician el conteo.
+2. Directional Drift usa muestras individuales guardadas. Seleccione cantidad consecutiva y dirección superior, inferior o ambas. Cada lado y lugar de medición tiene su propia secuencia. Elija si muestras iguales o inversión reinician el conteo.
 3. Near Specification Limits revisa muestras individuales en zona de aviso. Use porcentaje del rango LSL-USL o distancia exacta dentro del límite. Una especificación unilateral necesita distancia exacta, no porcentaje de un rango inexistente.
-4. Repeated Near-Limit Inspections define cuántas de las últimas inspecciones completadas contienen una muestra en zona. Superior/inferior cuentan por separado.
-5. Show Watch when usa Any o All condiciones activas. Con All se evalúa la combinación al enviar.
-6. Normal completed inspections before OK define recuperación. Deben despejarse todas las condiciones; un nuevo aviso reinicia recuperación.
+4. Repeated Near-Limit Samples define cuántas de las últimas muestras guardadas están en zona. Superior/inferior cuentan por separado.
+5. Show Watch when usa Any o All condiciones activas. Con All se evalúa la combinación al guardar cada muestra.
+6. Normal samples before OK define recuperación. Las muestras deben acercarse al nominal y todas las condiciones deben despejarse; un nuevo aviso reinicia recuperación.
 7. Añada notas y confirme que el elemento usa Custom Rule o hereda una regla global Custom.
 
-Lados/husillos permanecen separados. Inspecciones incompletas/fallidas no cuentan como promedios completados; muestra uno usa su lectura. WATCH es amarillo y orientativo; valores individuales fuera de límites bloquean con Custom Rule. Recupera OK según configuración. Las mediciones con aviso aparecen amarillas en Ledger/export; no se añade evento WATCH separado a Job History.
+Cada lado, husillo y lugar de medición tiene su propia secuencia de muestras guardadas. La recuperación continúa entre inspecciones sin cambiar la cantidad de muestras requerida. WATCH es amarillo y orientativo; valores individuales fuera de límites bloquean con Custom Rule. Recupera OK según configuración. Las mediciones con aviso aparecen amarillas en Ledger/export; no se añade evento WATCH separado a Job History.
 
 ## 8. Data > Ledger y correcciones
 

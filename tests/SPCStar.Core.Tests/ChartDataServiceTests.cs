@@ -7,6 +7,28 @@ namespace SPCStar.Core.Tests;
 
 public sealed class ChartDataServiceTests
 {
+    [Theory]
+    [InlineData(null, "0.590")]
+    [InlineData("0.000", null)]
+    [InlineData("0.057", "0.067")]
+    [InlineData(null, null)]
+    public void Build_UsesExactPhasePlanBoundsIncludingOneSidedZeroAndAbsentLimits(string? lsl, string? usl)
+    {
+        var repo = RepositoryWithChartData();
+        var characteristic = repo.Characteristics.Single();
+        decimal? Parse(string? value) => value is null ? null : decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+        repo.InspectionPlans.Add(new InspectionPlan { CharacteristicId = characteristic.Id, InspectionPhase = "In Process",
+            Lsl = Parse(lsl), Usl = Parse(usl), SampleSize = 1, AlertRuleSet = "SpecLimitOnly" });
+        repo.InspectionPlans.Add(new InspectionPlan { CharacteristicId = characteristic.Id, InspectionPhase = "Setup",
+            Lsl = 10m, Usl = 20m, SampleSize = 1, AlertRuleSet = "SpecLimitOnly" });
+        var result = new ChartDataService(repo).Build(new(ChartType.Run, "J100", "P100", "PRESS1", "Diameter", null, null, "In Process"));
+        Assert.Equal(Parse(lsl), result.LowerSpecLimit);
+        Assert.Equal(Parse(usl), result.UpperSpecLimit);
+        Assert.Equal(lsl, result.LowerSpecLimitText);
+        Assert.Equal(usl, result.UpperSpecLimitText);
+        Assert.Equal(3, result.Points.Count);
+    }
+
     [Fact]
     public void Build_AppliesShiftTogetherWithEveryOtherFilter()
     {

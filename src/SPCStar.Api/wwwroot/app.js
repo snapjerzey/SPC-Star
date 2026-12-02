@@ -143,6 +143,35 @@ async function api(path, options = {}) {
   return response.json();
 }
 
+function initializePasswordCapsLockWarnings() {
+  const warnings = new WeakMap();
+  let nextId = 0;
+  const update = event => {
+    const input = event.target;
+    if (!input?.matches?.('input[type="password"]')) return;
+    let warning = warnings.get(input);
+    if (!warning) {
+      warning = document.createElement("small");
+      warning.id = `caps-lock-warning-${++nextId}`;
+      warning.className = "caps-lock-warning";
+      warning.textContent = "Caps Lock is on";
+      warning.hidden = true;
+      warning.setAttribute("role", "status");
+      input.insertAdjacentElement("afterend", warning);
+      const describedBy = input.getAttribute("aria-describedby");
+      input.setAttribute("aria-describedby", [describedBy, warning.id].filter(Boolean).join(" "));
+      warnings.set(input, warning);
+    }
+    warning.hidden = event.type === "focusout" || !event.getModifierState?.("CapsLock");
+  };
+  for (const event of ["focusin", "focusout", "keydown", "keyup"]) {
+    document.addEventListener(event, update);
+  }
+  window.addEventListener("blur", () => {
+    document.querySelectorAll(".caps-lock-warning").forEach(warning => { warning.hidden = true; });
+  });
+}
+
 function setStatus(element, text, kind = "neutral") {
   element.textContent = text;
   element.className = `status-pill ${kind}`;
@@ -277,6 +306,27 @@ function refreshOperationChoices({ preserve = true } = {}) {
   } else {
     select.value = "";
   }
+  refreshInspectionPhaseChoices({ preserve });
+}
+
+function refreshInspectionPhaseChoices({ preserve = true, preferredPhase } = {}) {
+  const select = $("inspectionPhase");
+  const previous = preferredPhase || (preserve ? select.value : "");
+  const partNum = $("partNum").value.trim().toLowerCase();
+  const operation = $("operationCode").value;
+  const order = ["Setup", "Startup", "In Process", "Coil Change", "Spool", "End of Spool"];
+  const phases = [...new Set((state.snapshot?.inspectionPlans || [])
+    .filter(plan => plan.partNum.toLowerCase() === partNum && operationKeyFor(plan) === operation)
+    .map(plan => normalizeInspectionPhase(plan.inspectionPhase)))];
+  phases.sort((a, b) => {
+    const rank = phase => order.includes(phase) ? order.indexOf(phase) : order.length;
+    return rank(a) - rank(b) || a.localeCompare(b);
+  });
+  fillSelect(select, phases.length ? phases : [""], phase => phase,
+    phase => phase || "Select part and operation");
+  select.disabled = phases.length === 0;
+  select.value = previous && phases.includes(normalizeInspectionPhase(previous))
+    ? normalizeInspectionPhase(previous) : phases[0] || "";
 }
 
 function displayPlansForPhase(plans, phase) {
@@ -298,6 +348,9 @@ function planUsesMachineCounterFrequency(plan) {
 
 function planIsDueAtCurrentMachineCounter(plan) {
   if (machineCounterBelowJobMinimum()) return false;
+  if (isBoxNumberInspectionPlan(plan)) {
+    return state.selectedPlans.some(other => !isBoxNumberInspectionPlan(other) && planIsDueAtCurrentMachineCounter(other));
+  }
   if (!planUsesMachineCounterFrequency(plan)) {
     return true;
   }
@@ -565,7 +618,8 @@ function saveCurrentWorkContext() {
     resourceId: $("resourceId").value,
     partNum: $("partNum").value.trim(),
     operationCode: $("operationCode").value,
-    inspectionPhase: $("inspectionPhase").value
+    inspectionPhase: $("inspectionPhase").value,
+    machineCounter: $("machineCounter").value
   }));
 }
 
@@ -770,17 +824,21 @@ async function restoreWorkContext() {
   $("resourceId").value = machinesForSelectedPart().some((resource) => resource.resourceId === saved.resourceId)
     ? saved.resourceId
     : "";
-  $("inspectionPhase").value = saved.inspectionPhase || "In Process";
   refreshOperationChoices({ preserve: false });
   $("operationCode").value = [...$("operationCode").options].some((option) => option.value === saved.operationCode)
     ? saved.operationCode
     : "";
+  refreshInspectionPhaseChoices({ preferredPhase: saved.inspectionPhase });
 
   if (!$("resourceId").value || !$("operationCode").value) {
     clearSavedWorkContext();
     return;
   }
 
+  const counter = String(saved.machineCounter ?? "");
+  if ($("inspectionPhase").value === saved.inspectionPhase && /^\d+$/.test(counter) && Number.isSafeInteger(Number(counter))) {
+    $("machineCounter").value = counter;
+  }
   await loadContext();
 }
 
@@ -935,6 +993,15 @@ async function loadContext(event) {
       return;
     }
   }
+  const phaseGate = await requiredPhaseGate(jobNum, resourceId, set);
+  if (!phaseGate.allowed) {
+    state.selectedPlans = [];
+    state.contexts = [];
+    state.materialIssueBlocked = false;
+    renderEmptyContext(phaseGate.message);
+    return;
+  }
+
   const materialGate = requiredMaterialIssueGate(materialHistory, jobNum, set);
   state.materialIssueBlocked = !materialGate.allowed;
   if (!materialGate.allowed) {
@@ -946,14 +1013,6 @@ async function loadContext(event) {
     $("materialMessage").textContent = materialGate.message;
     $("materialMessage").className = "message error";
     document.querySelector(".material-lot-input[required]")?.focus();
-    return;
-  }
-
-  const phaseGate = await requiredPhaseGate(jobNum, resourceId, set);
-  if (!phaseGate.allowed) {
-    state.selectedPlans = [];
-    state.contexts = [];
-    renderEmptyContext(phaseGate.message);
     return;
   }
 
@@ -1273,16 +1332,18 @@ function renderConfiguredMaterialFields(set) {
     <section class="material-field-row" data-material-name="${escapeHtml(field.materialName || "")}" data-material-description="${escapeHtml(field.materialDescription || "")}">
       <div class="material-field-heading">
         <h3>${escapeHtml(field.materialName)}${field.materialDescription ? ` - ${escapeHtml(field.materialDescription)}` : ""}</h3>
-        <p class="current-material-lot" data-material-part-num="${escapeHtml(field.materialPartNum || "")}" data-material-name="${escapeHtml(field.materialName || "")}">Current lot: <strong>${escapeHtml(current?.newLotNum || "Not issued")}</strong></p>
       </div>
       <label>
         Material part number
         <input id="material-part-${index}" name="material-part-${index}" class="material-part-input" data-material-index="${index}" autocomplete="off" inputmode="text" value="${escapeHtml(field.materialPartNum || "")}" ${field.isRequired ? "required" : ""}>
       </label>
-      <label>
-        New lot number
-        <input id="material-lot-${index}" name="material-lot-${index}" class="material-lot-input" data-material-index="${index}" autocomplete="off" inputmode="text" maxlength="${MAX_LOT_NUMBER_LENGTH}" ${field.isRequired && !current ? "required" : ""}>
-      </label>
+      <div class="material-lot-field">
+        <p class="current-material-lot" data-lot-issued="${Boolean(current?.newLotNum)}" data-material-part-num="${escapeHtml(field.materialPartNum || "")}" data-material-name="${escapeHtml(field.materialName || "")}">Current lot: <strong>${escapeHtml(current?.newLotNum || "Not issued")}</strong></p>
+        <label>
+          New lot number
+          <input id="material-lot-${index}" name="material-lot-${index}" class="material-lot-input" data-material-index="${index}" autocomplete="off" inputmode="text" maxlength="${MAX_LOT_NUMBER_LENGTH}" ${field.isRequired && !current ? "required" : ""}>
+        </label>
+      </div>
       <label>
         Reason
         <select id="material-reason-${index}" name="material-reason-${index}" class="material-reason-input" data-material-index="${index}" required>
@@ -1345,6 +1406,7 @@ function updateCurrentMaterialLots() {
   document.querySelectorAll(".current-material-lot").forEach(label => {
     const current = currentMaterialLot(label.dataset.materialPartNum, label.dataset.materialName);
     label.querySelector("strong").textContent = current?.newLotNum || "Not issued";
+    label.dataset.lotIssued = String(Boolean(current?.newLotNum));
     const row = label.closest(".material-field-row");
     if (current) {
       row.querySelector(".material-lot-input").required = false;
@@ -1366,6 +1428,7 @@ function renderLock(activeLock) {
     panel.classList.add("hidden");
     document.body.classList.remove("lock-active");
     state.manualFailureDialog = false;
+    $("causeCategory").value = "";
     $("overrideMessage").textContent = "";
     setLockFormBusy(false);
     return;
@@ -1435,16 +1498,24 @@ function restoreLockPanelDisplay() {
   panel.style.display = "";
 }
 
+function userErrorUsesSignedInSession(lock = state.pendingClearLock || state.activeLock) {
+  const user = String(state.user?.userName || "").trim();
+  return $("causeCategory").value === "User Error" && Boolean(user) &&
+    (lock?.manualFailedInspection === true || String(lock?.operatorUserId || "").toLowerCase() === user.toLowerCase());
+}
+
 function updateLockCategoryActions() {
+  const hasCategory = Boolean($("causeCategory").value);
   const isUserError = $("causeCategory").value === "User Error";
   $("clearLockButton").classList.toggle("hidden", !isUserError);
-  $("failInspectionButton").classList.toggle("hidden", isUserError);
-  $("causeTextLabel").classList.toggle("hidden", isUserError);
-  $("solutionTextLabel").classList.toggle("hidden", isUserError);
+  $("failInspectionButton").classList.toggle("hidden", !hasCategory || isUserError);
+  $("causeTextLabel").classList.toggle("hidden", !hasCategory || isUserError);
+  $("solutionTextLabel").classList.toggle("hidden", !hasCategory || isUserError);
   const userInput = $("overrideUserName").closest("label");
   const passwordInput = $("overridePassword").closest("label");
-  userInput?.classList.remove("hidden");
-  passwordInput?.classList.remove("hidden");
+  const useSession = userErrorUsesSignedInSession();
+  userInput?.classList.toggle("hidden", !hasCategory || useSession);
+  passwordInput?.classList.toggle("hidden", !hasCategory || useSession);
   $("lockSignoffUserLabel").textContent = isUserError ? "User" : "Line Tech / QA signoff";
   $("overrideUserName").value = isUserError || hasPermission("CanOverrideDriftLock") ? state.user?.userName || "" : "";
   $("overridePassword").value = "";
@@ -1477,8 +1548,10 @@ function renderVariables() {
     const lowerControlLimit = firstFiniteValue(context?.lowerControlLimit, plan.lcl);
     const upperControlLimit = firstFiniteValue(context?.upperControlLimit, plan.ucl);
     const entryStarter = isAttribute ? "" : measurementEntryStarter(plan, context);
-    const entryPlaceholder = isGagePinBlockHoleDiameterPlan(plan) ? "Pin 1-7" : entryStarter || "0.0000";
+    const isIdentifier = isBoxNumberInspectionPlan(plan);
+    const entryPlaceholder = isIdentifier ? "" : isGagePinBlockHoleDiameterPlan(plan) ? "Pin 1-7" : entryStarter || "0.0000";
     const entryDecimals = isAttribute ? 0 : measurementEntryDecimalPlaces(plan, context);
+    const instructionText = inspectionInstructionText(plan);
     const processWarning = context?.processWarning;
     card.className = `variable-card ${status.className}${isInactive ? " inactive-plan-card" : ""}`;
     card.dataset.planIndex = String(index);
@@ -1496,7 +1569,7 @@ function renderVariables() {
             ${isInactive ? `
               <span class="inactive-required-badge">${escapeHtml(plan.inactiveReason || `Not required for ${plan.selectedInspectionPhase || $("inspectionPhase").value}`)}</span>` : `
               <span>${plan.inspectionPhase || "In Process"}</span>
-              <span>${isAttribute ? "Lot disposition" : isCuttingEdgeNeedleBlankL3(plan) && Number(plan.sampleSize) === 6 ? "3 samples / 2 sides" : `Sample size ${plan.sampleSize}`}</span>
+              <span>${escapeHtml(inspectionSampleQuantityLabel(plan))}</span>
               <span>${formatFrequency(plan)}</span>
               ${dueStatusBadge(plan, index)}`}
           </div>
@@ -1506,36 +1579,24 @@ function renderVariables() {
             <strong>Watch</strong>
             <span>${escapeHtml(processWarning.detail || ruleLabel(processWarning.ruleTriggered))}</span>
           </div>` : ""}
-        ${plan.inspectionMethod || plan.location ? `
+        ${plan.inspectionMethod || instructionText ? `
           <div class="inspection-item-context">
-            ${plan.inspectionMethod ? `<span class="inspection-tool">${escapeHtml(plan.inspectionMethod)}</span>` : ""}
-            ${plan.location ? `<span class="inspection-sample-context">${escapeHtml(plan.location)}</span>` : ""}
+            ${renderInspectionTools(plan.inspectionMethod)}
+            ${instructionText ? `<span class="inspection-sample-context">${escapeHtml(instructionText)}</span>` : ""}
           </div>` : ""}
         ${isAttribute || isRecordOnly ? "" : `
           <div class="limit-grid">
-            <div><span>LSL</span><strong>${formatMeasurementNumber(lowerSpecLimit, plan)}</strong></div>
-            <div><span>Target</span><strong>${formatMeasurementNumber(plan.nominal, plan)}</strong></div>
-            <div><span>USL</span><strong>${formatMeasurementNumber(upperSpecLimit, plan)}</strong></div>
-            <div><span>LCL</span><strong>${formatMeasurementNumber(lowerControlLimit, plan)}</strong></div>
-            <div><span>Center</span><strong>${formatMeasurementNumber(plan.nominal, plan)}</strong></div>
-            <div><span>UCL</span><strong>${formatMeasurementNumber(upperControlLimit, plan)}</strong></div>
+            <div><span>LSL</span><strong>${formatSpecificationNumber(lowerSpecLimit, plan, "lsl")}</strong></div>
+            <div><span>Target</span><strong>${formatSpecificationNumber(plan.nominal, plan, "nominal")}</strong></div>
+            <div><span>USL</span><strong>${formatSpecificationNumber(upperSpecLimit, plan, "usl")}</strong></div>
+            <div><span>LCL</span><strong>${formatSpecificationNumber(lowerControlLimit, plan, "lcl")}</strong></div>
+            <div><span>Center</span><strong>${formatSpecificationNumber(plan.nominal, plan, "nominal")}</strong></div>
+            <div><span>UCL</span><strong>${formatSpecificationNumber(upperControlLimit, plan, "ucl")}</strong></div>
           </div>`}
       </div>
       ${isInactive ? `
         <div class="inactive-plan-note">${escapeHtml(plan.inactiveReason || "This item is part of the full inspection plan, but it is not entered during this inspection type.")}</div>` : `
-        <div class="sample-inputs">
-          ${Array.from({ length: entryCount }, (_, sampleIndex) => `
-            <label>
-              ${isAttribute ? "Disposition" : measurementSampleLabel(plan, sampleIndex)}
-              ${isAttribute ? `
-                <select id="measurement-${index}-${sampleIndex}" name="measurement-${index}-${sampleIndex}" class="measurement-input" data-plan-index="${index}" data-sample-index="${sampleIndex}" data-entry-type="Attribute">
-                  <option value="">Select</option>
-                  <option value="1">Accept</option>
-                  <option value="0">Reject</option>
-                </select>` : `
-                <input id="measurement-${index}-${sampleIndex}" name="measurement-${index}-${sampleIndex}" class="measurement-input" data-plan-index="${index}" data-sample-index="${sampleIndex}" data-entry-type="Variable" data-entry-starter="${escapeHtml(entryStarter)}" data-entry-decimals="${entryDecimals}" type="text" inputmode="decimal" autocomplete="off" placeholder="${escapeHtml(entryPlaceholder)}">`}
-            </label>`).join("")}
-        </div>`}`;
+        ${renderInspectionSampleInputs(plan, index, entryCount, entryStarter, entryDecimals, entryPlaceholder, isIdentifier)}`}`;
     if (isInactive) {
       card.querySelectorAll(".measurement-input").forEach((input) => {
         input.disabled = true;
@@ -1543,6 +1604,7 @@ function renderVariables() {
       });
     }
     measurementList.appendChild(card);
+    updateSampleWatchStatuses(card, context);
   });
   document.querySelectorAll(".measurement-input").forEach((input) => {
     restoreMeasurementDraft(input);
@@ -1551,6 +1613,78 @@ function renderVariables() {
   applyMachineCounterDueState();
   wireMeasurementDeviceInputs();
   updateInspectionSubmitState();
+}
+
+function inspectionToolLabels(method) {
+  const text = String(method || "").trim();
+  const labels = [];
+  let start = 0;
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")") depth = Math.max(0, depth - 1);
+    const spacedSeparator = (text[i] === "/" || text[i] === "&") &&
+      /\s/.test(text[i - 1] || "") && /\s/.test(text[i + 1] || "");
+    const fixtureComma = text[i] === "," && /^\s*FX\d+\b/i.test(text.slice(i + 1));
+    if (depth === 0 && (spacedSeparator || text[i] === ";" || fixtureComma)) {
+      labels.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  labels.push(text.slice(start).trim());
+  return labels.filter(Boolean).flatMap(label => {
+    const fixture = label.match(/^(.+\S)\s+(FX\d+)$/i);
+    return fixture ? [fixture[1], fixture[2]] : [label];
+  });
+}
+
+function renderInspectionTools(method) {
+  const labels = inspectionToolLabels(method);
+  return labels.length ? `<div class="inspection-tools">${labels.map(label => `<span class="inspection-tool">${escapeHtml(label)}</span>`).join("")}</div>` : "";
+}
+
+function inspectionMeasuringPlaces(plan) {
+  if (plan?.characteristicType === "Attribute") return [];
+  const part = String(plan?.partNum || "");
+  const name = normalizedInspectionItemName(plan?.characteristicName);
+  const count = Number(plan?.sampleSize);
+  if ((part === "61033" && count === 6 && ["semi shears to spring top lower", "semi shears to spring top upper"].includes(name)) ||
+      (part === "70123" && count === 2 && ["contact centered on arm", "terminal legs bend"].includes(name)) ||
+      (["70305", "70307", "70310"].includes(part) && name === "jaw height" && [4, 8].includes(count)) ||
+      (plan?.sampleLayout === "LowerUpper" && count === 12)) return ["Place 1", "Place 2"];
+  if (part === "70306" && name === "weld nub dia 2x" && count === 6) return ["Weld nub 1", "Weld nub 2"];
+  const group = String(plan?.productGroup || "").toLowerCase();
+  if (group.includes("ethicon cutting edge") && group.includes("needles") && !group.includes("drilled") &&
+      name === "polished l3" && [2, 6].includes(count)) return ["Left", "Right"];
+  return [];
+}
+
+function renderInspectionSampleInputs(plan, index, entryCount, entryStarter, entryDecimals, entryPlaceholder, isIdentifier) {
+  const isAttribute = plan.characteristicType === "Attribute";
+  const grouped = ["FrontBack", "LowerUpper"].includes(plan.sampleLayout) && entryCount % 2 === 0;
+  const places = inspectionMeasuringPlaces(plan);
+  const groupedByPiece = places.length > 1 && entryCount % places.length === 0;
+  const field = sampleIndex => {
+    const label = isAttribute ? (grouped ? "Result" : "Disposition") : groupedByPiece ? places[sampleIndex % places.length]
+      : measurementSampleLabel(plan, sampleIndex).replace(grouped ? /^(Front|Back|Lower|Upper) - / : /$^/, "");
+    return `<label${isAttribute ? ' class="measurement-choice-field"' : ""}>${escapeHtml(label)}${isAttribute ? `
+      <select id="measurement-${index}-${sampleIndex}" name="measurement-${index}-${sampleIndex}" class="measurement-input" data-plan-index="${index}" data-sample-index="${sampleIndex}" data-entry-type="Attribute">
+        <option value="">Select</option><option value="1">Accept</option><option value="0">Reject</option>
+      </select>` : `
+      <input id="measurement-${index}-${sampleIndex}" name="measurement-${index}-${sampleIndex}" class="measurement-input" data-plan-index="${index}" data-sample-index="${sampleIndex}" data-entry-type="Variable" data-entry-starter="${escapeHtml(entryStarter)}" data-entry-decimals="${entryDecimals}" type="text" inputmode="${isIdentifier ? "numeric" : "decimal"}" ${isIdentifier ? 'pattern="[0-9]+"' : ""} autocomplete="off" placeholder="${escapeHtml(entryPlaceholder)}">`}</label>`;
+  };
+  const pieces = (start, count) => Array.from({ length: count / places.length }, (_, piece) => `
+    <fieldset class="sample-piece-group"><legend>Sample ${piece + 1}</legend><div class="sample-piece-inputs">
+      ${places.map((_, place) => field(start + piece * places.length + place)).join("")}
+    </div></fieldset>`).join("");
+  if (groupedByPiece && !grouped) return `<div class="sample-inputs sample-piece-layout">${pieces(0, entryCount)}</div>`;
+  if (!grouped) return `<div class="sample-inputs">${Array.from({ length: entryCount }, (_, i) => field(i)).join("")}</div>`;
+  const perSide = entryCount / 2;
+  const sides = plan.sampleLayout === "LowerUpper" ? ["Lower", "Upper"] : ["Front", "Back"];
+  return `<div class="sample-inputs front-back-layout">${sides.map((side, sideIndex) => `
+    <fieldset class="sample-side-group" data-sample-side="${side}"><legend>${side}</legend><div class="${groupedByPiece ? "sample-piece-layout" : "sample-side-inputs"}">
+      ${groupedByPiece ? pieces(sideIndex * perSide, perSide) : Array.from({ length: perSide }, (_, i) => field(sideIndex * perSide + i)).join("")}
+    </div></fieldset>`).join("")}</div>`;
 }
 
 function currentEntryStatusByPlan() {
@@ -1594,8 +1728,137 @@ function currentEntryStatusByPlan() {
   return statuses;
 }
 
+function inspectionInstructionText(plan) {
+  const original = formatInstructionSpecificationNumbers(plan, String(plan?.location || ""));
+  if (plan?.characteristicType === "Variable") return removeRedundantMeasurementInstructions(plan, original);
+  if (plan?.characteristicType !== "Attribute" || physicalSampleQuantity(plan) === null) return original;
+  // Remove only repeated inspection quantities; retention and preparation stay intact.
+  const isSideVariable = plan?.sampleLayout === "FrontBack";
+  const sideInstruction = !isSideVariable && /\b(?:\d+|one)\s+Front\s+(?:and|\+)\s+(?:\d+|one)\s+Back\b/i.test(original)
+    ? " Take equal numbers from Front and Back." : "";
+  const cleaned = original
+    .replace(/\b(?:Startup|Setup|In Process|Coil Change)(?:\s*(?:\/|and)\s*(?:Startup|Setup|In Process|Coil Change))*\s*:\s*(?:inspect\s+|full inspection on\s+)?\d+\s+(?:Front\b[^.;]*|(?:consecutive\s+)?(?:physical\s+)?pieces?\b[^.;]*)[.;]?/gi, "")
+    .replace(/\bInspect\s+\d+\s+Lower\s+and\s+\d+\s+Upper\s+pieces?\s+at\s+Startup\s*\/\s*Coil Change\.?/gi, "")
+    .replace(/\bInspect\s+\d+\s+Front\s+and\s+\d+\s+Back\s+(?:physical\s+)?pieces?(?:\s+for ID stamp orientation)?\s*[.;]?/gi, "")
+    .replace(/\bUse\s+\d+\s+additional\s+(?:physical\s+)?pieces?\s+per\s+[\d,]+\.?/gi, "Use additional pieces for the destructive checks.")
+    .replace(/\bInspect\s+\d+\s+(?:physical\s+)?pieces?\s+per\s+[\d,]+(?:\s*\(\d+\s+at\s+Setup\s*\/\s*Startup\))?\s*[.;]?/gi, "")
+    .replace(/\bInspect\s+\d+\s+(?:physical\s+)?pieces?\s+at\s+Startup\s*\/\s*Coil Change\s*[.;]?/gi, "")
+    .replace(/\binspect\s+\d+\s+pieces?\s+from each side\s+at\s+Startup\s*\/\s*Coil Change\s*[.;]?/gi, "")
+    .replace(/\bInspect\s+\d+\s+pieces?\s+per side\s+for\b/gi, "Check for")
+    .replace(/\bInspect\s+\d+\s+pieces?\s+per side\s*[.;]?/gi, "")
+    .replace(/\bInspect\s+\d+\s+(?:physical\s+)?pieces?\s*[.;]/gi, "")
+    .replace(/\bInspect\s+\d+\s+needles,\s*one per spindle\s*[.;]?/gi, "Take one needle from each spindle.")
+    .replace(/\b(?:Record one|One)\s+(?:lot disposition|lot Accept\s*\/\s*Reject|Accept\s*\/\s*Reject\s+(?:for the lot|per configured attribute))\s*\.?/gi, "")
+    .replace(/;\s*(?=[.;]|$)/g, "")
+    .replace(/\s+([.;])/g, "$1")
+    .replace(/([.;])\s*[.;]/g, "$1")
+    .replace(/\s+/g, " ")
+    .replace(/(^|[.;]\s+)retain\b/g, "$1Retain")
+    .trim();
+  return `${cleaned}${sideInstruction}`.trim();
+}
+
+function removeRedundantMeasurementInstructions(plan, instruction) {
+  const number = "[+-]?(?:\\d*\\.\\d+|\\d+)";
+  const units = '(?:\\s*(?:degrees?|deg|inches?|inch|in(?!\\s+Process\\b)|lbs?|lbf|amps?|amp)\\b|\\s*")?';
+  const equal = (text, value) => value !== null && value !== undefined && text !== "" &&
+    Math.abs(Number(text) - Number(value)) < 1e-12;
+  let text = instruction;
+  // Only remove limits that match the numeric bounds already displayed on this card.
+  text = text.replace(new RegExp(`(?<![\\w#])(${number})\\s*(?:-|to)\\s*(${number})${units}`, "gi"),
+    (match, low, high) => equal(low, plan.lsl) && equal(high, plan.usl) ? "" : match);
+  text = text.replace(new RegExp(`(?<![\\w#])(${number})${units}\\s*(?:\\+/-|±)\\s*(${number})${units}`, "gi"),
+    (match, center, tolerance) => equal(String(Number(center) - Number(tolerance)), plan.lsl) &&
+      equal(String(Number(center) + Number(tolerance)), plan.usl) ? "" : match);
+  text = text.replace(new RegExp(`(?<![\\w#])(${number})${units}\\s*(max(?:imum)?|min(?:imum)?)(?!\\w)\\.?`, "gi"),
+    (match, value, bound) => equal(value, /^max/i.test(bound) ? plan.usl : plan.lsl) ? "" : match);
+  const firstLabel = measurementSampleLabel(plan, 0);
+  if (firstLabel.startsWith("Front -")) {
+    text = text.replace(/\b(?:Setup|Startup|In Process)(?:\s*\/\s*(?:Setup|Startup|In Process))*\s*:\s*\d+\s+(?:Front\b[^.;]*|pieces?\b[^.;]*)[.;]?/gi, "")
+      .replace(/\breadings?\s+\d+\s*-\s*\d+\s+Front\s*,\s*\d+\s*-\s*\d+\s+Back\s*\.?/gi, "");
+    if (firstLabel.includes("Place")) text = text.replace(/\bMeasure\s+2\s+places\s+per\s+piece\s*\.?/gi, "");
+  }
+  text = text.replace(/\bInspect\s+\d+\s+needles,\s*one per spindle\s*[.;]?/gi, "Take one needle from each spindle.")
+    .replace(/\bInspect\s+\d+\s+(?:physical\s+)?pieces?\s+at\s+(?:Setup|Startup|In Process|Coil Change)(?:\s*\/\s*(?:Setup|Startup|In Process|Coil Change))*\s*[.;]?/gi, "")
+    .replace(/\b(?:inspect\s+)?\d+\s+(?:consecutive\s+)?(?:physical\s+)?pieces?\s+per\s+[\d,]+\s*[.;]?/gi, "")
+    .replace(/\bon each of\s+\d+\s+pieces?\s+per side\b/gi, "on each sampled piece")
+    .replace(/\s+(;|\.(?!\d))/g, "$1").replace(/^(?:\s|;|\.(?!\d))+|[\s;]+$/g, "")
+    .replace(/([.;])\s*[.;](?!\d)/g, "$1").replace(/:\s*\./g, ".")
+    .replace(/[,:;\-]\s*$/g, "").replace(/\b([AB])\s+Below\b/g, "$1: Below")
+    .replace(/\s+/g, " ").trim();
+  if (normalizedInspectionItemName(text) === normalizedInspectionItemName(plan.characteristicName)) return "";
+  return text;
+}
+
+function inspectionSampleQuantityLabel(plan) {
+  const places = inspectionMeasuringPlaces(plan);
+  if (places.length > 1) {
+    const physical = Number(plan.sampleSize) / places.length;
+    const perSide = plan.sampleLayout === "FrontBack" && plan.inspectionPhase === "In Process";
+    const perLocation = plan.sampleLayout === "LowerUpper";
+    const quantity = perSide || perLocation ? physical / 2 : physical;
+    const suffix = perSide ? " per side" : perLocation ? " per location" : plan.sampleLayout === "FrontBack" ? " total" : "";
+    const kind = places[0] === "Left" ? "sides" : places[0].startsWith("Weld nub") ? "nubs" : "places";
+    return `Sample size ${quantity} ${quantity === 1 ? "piece" : "pieces"}${suffix} / ${places.length} ${kind} per piece`;
+  }
+  if (Number.isInteger(plan?.physicalSampleSize) && plan.physicalSampleSize > 0) {
+    if (plan.sampleLayout === "FrontBack" && plan.physicalSampleSize % 2 === 0) {
+      const perSide = plan.inspectionPhase === "In Process" ||
+        normalizedInspectionItemName(plan.characteristicName) === "visual verify id stamp orientation";
+      const quantity = perSide ? plan.physicalSampleSize / 2 : plan.physicalSampleSize;
+      return `Sample size ${quantity} ${quantity === 1 ? "piece" : "pieces"} ${perSide ? "per side" : "total"}`;
+    }
+    return `Sample size ${plan.physicalSampleSize} ${plan.physicalSampleSize === 1 ? "piece" : "pieces"}`;
+  }
+  if (plan?.characteristicType !== "Attribute") {
+    return isCuttingEdgeNeedleBlankL3(plan) && Number(plan.sampleSize) === 6
+      ? "3 samples / 2 sides" : `Sample size ${plan.sampleSize}`;
+  }
+  const group = String(plan?.productGroup || "").toLowerCase();
+  const name = normalizedInspectionItemName(plan?.characteristicName);
+  if (group.includes("drilled") && name === "overall visual on needles in box") return "Sample: box contents";
+  const quantity = physicalSampleQuantity(plan);
+  return quantity === null ? "Sample quantity not configured" : `Sample size ${quantity} ${quantity === 1 ? "piece" : "pieces"}`;
+}
+
+function physicalSampleQuantity(plan) {
+  if (Number.isInteger(plan?.physicalSampleSize) && plan.physicalSampleSize > 0) return plan.physicalSampleSize;
+  const group = String(plan?.productGroup || "").toLowerCase();
+  const part = String(plan?.partNum || "");
+  const name = normalizedInspectionItemName(plan?.characteristicName);
+  const phase = normalizedInspectionItemName(plan?.inspectionPhase);
+  const instruction = String(plan?.location || "");
+  // These clauses describe physical pieces, unlike the single saved A/R result.
+  const phaseClauses = [...instruction.matchAll(/((?:Startup|Setup|In Process|Coil Change)(?:\s*\/\s*(?:Startup|Setup|In Process|Coil Change))*)\s*:\s*([^.;]+)/gi)];
+  const selected = phaseClauses.filter(match => match[1].split("/").some(item => normalizedInspectionItemName(item) === phase));
+  const text = selected.length ? selected.map(match => match[2]).join("; ")
+    : instruction.replace(/((?:Startup|Setup|In Process|Coil Change)(?:\s*\/\s*(?:Startup|Setup|In Process|Coil Change))*)\s*:\s*[^.;]+[.;]?/gi, "");
+  const frontBack = text.match(/(\d+)\s+Front\s*(?:and|\+)\s*(\d+)\s+Back\b/i);
+  if (frontBack) return Number(frontBack[1]) + Number(frontBack[2]);
+  const lowerUpper = text.match(/(\d+)\s+Lower\s+and\s+(\d+)\s+Upper\s+piece/i);
+  if (lowerUpper) return /\b(?:lower|upper)\b/.test(name) ? Number(/\blower\b/.test(name) ? lowerUpper[1] : lowerUpper[2])
+    : Number(lowerUpper[1]) + Number(lowerUpper[2]);
+  const count = text.match(/(?:inspect|use)\s+(\d+)\s+(?:additional\s+|consecutive\s+)?(?:physical\s+)?(?:pieces?|needles?)\b/i)
+    || text.match(/^\s*(\d+)\s+(?:physical\s+)?(?:pieces?|needles?)\b/i);
+  if (count) {
+    const perSide = /pieces?\s+(?:from each|per)\s+side/i.test(text);
+    return Number(count[1]) * (perSide && !/\b(?:lower|upper)\b/.test(name) ? 2 : 1);
+  }
+  // Source-sheet exceptions whose instructions do not repeat a sample quantity.
+  if (part === "70306" && name === "verify id stamp b its legible") return 1;
+  if (part === "70311" && ["prior heat test gap opens closes", "armature side edge to compensator edge"].includes(name)) return 3;
+  if (["70122", "70123"].includes(part) && ["tg01 6 32 tap", "arm centered on part"].includes(name)) return 1;
+  if (["70305", "70307", "70310"].includes(part) && name === "overall visual" && ["setup", "startup"].includes(phase)) return 2;
+  if (["70305", "70310"].includes(part) && name === "jaw profile no clip" && phase === "coil change") return 2;
+  if (group === "ethicon taperpoint - needles" && name.startsWith("transition taper profile spindle")) return 1;
+  if (group === "ethicon cutting edge - needles" && name === "tail correct orientation") return 3;
+  if (part === "78011" && ["overall visual", "flatness", "pull test", "hook opening g203", "strap opening g204"].includes(name)) return 1;
+  return null;
+}
+
 function inspectionEntryCount(plan) {
-  return plan?.characteristicType === "Attribute" ? 1 : Math.max(Number(plan?.sampleSize || 1), 1);
+  if (plan?.characteristicType === "Attribute" && plan?.sampleLayout === "FrontBack") return 2;
+  return plan?.characteristicType === "Attribute" || isBoxNumberInspectionPlan(plan) ? 1 : Math.max(Number(plan?.sampleSize || 1), 1);
 }
 
 function machineCounterDueMessage(set) {
@@ -1623,6 +1886,7 @@ function nextMachineCounterDue(plans) {
 }
 
 function nextMachineCounterDueForPlan(plan) {
+  if (isBoxNumberInspectionPlan(plan)) return null;
   if (!planUsesMachineCounterFrequency(plan)) {
     return null;
   }
@@ -1726,28 +1990,20 @@ function firstFiniteValue(...values) {
 }
 
 function measurementEntryStarter(plan, context = null) {
-  if (suppressesDeviceMeasurementStarter(plan)) {
-    return "";
-  }
-
-  if (requiresSingleZeroMeasurementStarter(plan)) {
-    return ".0";
-  }
-
-  const leadingZeroCounts = measurementEntryNumbers(plan, context)
-    .filter((value) => value > 0 && value < 1)
-    .map(leadingDecimalZeroCount)
-    .filter((count) => count > 0);
-  if (!leadingZeroCounts.length) {
-    return "";
-  }
-
-  const sharedZeroCount = Math.min(...leadingZeroCounts);
-  if (sharedZeroCount >= 2) {
-    return ".00";
-  }
-
-  return sharedZeroCount === 1 ? ".0" : "";
+  if (isBoxNumberInspectionPlan(plan)) return "";
+  if (suppressesDeviceMeasurementStarter(plan)) return "";
+  const limits = [
+    plan?.lslText ?? context?.lowerSpecLimit ?? plan?.lsl,
+    plan?.uslText ?? context?.upperSpecLimit ?? plan?.usl
+  ].filter(value => value !== null && value !== undefined && String(value).trim() !== "");
+  if (!limits.length) return "";
+  const prefixes = limits.map(value => {
+    const text = String(value).trim();
+    if (!Number.isFinite(Number(text))) return 0;
+    return /^0?\.00/.test(text) ? 2 : /^0?\.0/.test(text) ? 1 : 0;
+  });
+  const shared = Math.min(...prefixes);
+  return shared === 2 ? ".00" : shared === 1 ? ".0" : "";
 }
 
 function suppressesDeviceMeasurementStarter(plan) {
@@ -1774,7 +2030,8 @@ function suppressesDeviceMeasurementStarter(plan) {
   }
 
   if (isDrilledNeedle) {
-    return inspectionItemStartsWith(itemName, "t dim") || inspectionItemStartsWith(itemName, "hole depth");
+    return inspectionItemStartsWith(itemName, "t dim") || inspectionItemStartsWith(itemName, "hole depth") ||
+      inspectionItemStartsWith(itemName, "hole dia") || inspectionItemStartsWith(itemName, "hole diameter");
   }
 
   return false;
@@ -1872,6 +2129,7 @@ function inspectionItemStartsWith(itemName, prefix) {
 }
 
 function measurementEntryDecimalPlaces(plan, context = null) {
+  if (isBoxNumberInspectionPlan(plan)) return 0;
   const specTexts = [plan?.lslText, plan?.uslText].filter(value => typeof value === "string" && value.trim() !== "");
   const specNumbers = [context?.lowerSpecLimit, context?.upperSpecLimit, plan?.lsl, plan?.usl]
     .filter(value => value !== null && value !== undefined && value !== "")
@@ -1879,25 +2137,7 @@ function measurementEntryDecimalPlaces(plan, context = null) {
   const inferredDecimals = Math.max(0,
     ...specTexts.map(value => (value.trim().split(".")[1] || "").length),
     ...specNumbers.map(decimalPlacesForNumber));
-  if (String(plan?.partNum) === "70306") {
-    const name = normalizedInspectionItemName(plan?.characteristicName);
-    if (name.startsWith("weld nub dia") || name.startsWith("weld nub distance")) return Math.max(inferredDecimals, 4);
-    if (name === "coin flat") return Math.max(inferredDecimals, 3);
-    if (name === "angle") return Math.max(inferredDecimals, 1);
-  }
-  if (requiresFourDecimalMeasurementEntry(plan)) {
-    return Math.max(inferredDecimals, 4);
-  }
-
-  if (requiresThreeDecimalMeasurementEntry(plan)) {
-    return Math.max(inferredDecimals, 3);
-  }
-
   return inferredDecimals;
-}
-
-function requiresFourDecimalMeasurementEntry(plan) {
-  return isCuttingEdgeNeedleBlankL3(plan) || isCalculatedRemovalPlan(plan) || requiresSingleZeroMeasurementStarter(plan);
 }
 
 function isCuttingEdgeNeedleBlankL3(plan) {
@@ -1955,6 +2195,46 @@ function formatCalculatedRemovalValue(value) {
 }
 
 function measurementSampleLabel(plan, sampleIndex) {
+  if (String(plan?.partNum) === "70123" && Number(plan.sampleSize) === 2 && sampleIndex >= 0 && sampleIndex < 2 &&
+      ["contact centered on arm", "terminal legs bend"].includes(normalizedInspectionItemName(plan.characteristicName))) {
+    return `Sample 1 - Place ${sampleIndex + 1}`;
+  }
+  if (String(plan?.partNum) === "61033" && Number(plan.sampleSize) === 6 && sampleIndex >= 0 && sampleIndex < 6 &&
+      ["semi shears to spring top lower", "semi shears to spring top upper"].includes(normalizedInspectionItemName(plan.characteristicName))) {
+    return `Sample ${Math.floor(sampleIndex / 2) + 1} - Place ${sampleIndex % 2 + 1}`;
+  }
+  if (["FrontBack", "LowerUpper"].includes(plan?.sampleLayout)) {
+    const count = plan.characteristicType === "Attribute" ? 2 : Number(plan.sampleSize);
+    const perSide = count / 2;
+    const places = plan.sampleLayout === "LowerUpper" || normalizedInspectionItemName(plan.characteristicName) === "jaw height" ? 2 : 1;
+    if (perSide > 0 && Number.isInteger(perSide) && sampleIndex >= 0 && sampleIndex < count) {
+      const offset = sampleIndex % perSide;
+      const sides = plan.sampleLayout === "LowerUpper" ? ["Lower", "Upper"] : ["Front", "Back"];
+      return `${sides[sampleIndex < perSide ? 0 : 1]} - Sample ${Math.floor(offset / places) + 1}${places > 1 ? ` - Place ${offset % places + 1}` : ""}`;
+    }
+  }
+  if (["70305", "70307", "70310"].includes(String(plan?.partNum)) && plan?.characteristicType !== "Attribute") {
+    const name = normalizedInspectionItemName(plan?.characteristicName);
+    const phase = plan?.inspectionPhase;
+    const isInitial = phase === "Setup" || phase === "Startup";
+    const isInProcess = phase === "In Process";
+    const isJawHeight = name === "jaw height";
+    const isShear = name === "brazed contact to jaw shear force";
+    const sideChecks = ["jaw width", "jaw length", "jaw length with contact", "jaw with contact thickness",
+      "side contact location", "jaw with contact angle", "bottom contact location", "contact diameter after welding",
+      "jaw leg width", "jaw tab width", "jaw tab center", "jaw tab angle"];
+    if ((isInitial || isInProcess) && (isJawHeight || isShear || sideChecks.includes(name))) {
+      const places = isJawHeight ? 2 : 1;
+      const piecesPerSide = isInitial ? 1 : isShear ? 3 : 2;
+      const readingsPerSide = piecesPerSide * places;
+      if (Number(plan.sampleSize) === readingsPerSide * 2 && sampleIndex >= 0 && sampleIndex < readingsPerSide * 2) {
+        const side = sampleIndex < readingsPerSide ? "Front" : "Back";
+        const sideIndex = sampleIndex % readingsPerSide;
+        const piece = Math.floor(sideIndex / places) + 1;
+        return `${side} - Sample ${piece}${places > 1 ? ` - Place ${sideIndex % places + 1}` : ""}`;
+      }
+    }
+  }
   if (String(plan?.partNum) === "70306" &&
       String(plan?.characteristicName).toLowerCase() === "weld nub dia. (2x)" && Number(plan?.sampleSize) === 6) {
     return `Sample ${Math.floor(sampleIndex / 2) + 1} - Weld nub ${sampleIndex % 2 + 1}`;
@@ -1969,19 +2249,6 @@ function measurementSampleLabel(plan, sampleIndex) {
   }
 
   return `Sample ${sampleIndex + 1}`;
-}
-
-function requiresThreeDecimalMeasurementEntry(plan) {
-  const productGroup = String(plan?.productGroup || "").toLowerCase();
-  if (productGroup === "schneider" && normalizedInspectionItemName(plan?.characteristicName) === "jaw tab center") {
-    return true;
-  }
-  if (!productGroup.includes("ethicon") || !productGroup.includes("needles") || productGroup.includes("drilled")) {
-    return false;
-  }
-
-  const itemName = normalizedInspectionItemName(plan?.characteristicName);
-  return inspectionItemStartsWith(itemName, "needle cutoff") || inspectionItemStartsWith(itemName, "crimp tightness");
 }
 
 function measurementEntryNumbers(plan, context = null) {
@@ -2354,6 +2621,15 @@ function standardDeviation(values) {
 }
 
 function formatFrequency(plan) {
+  if (isBoxNumberInspectionPlan(plan)) {
+    const others = state.selectedPlans.filter(other => !isBoxNumberInspectionPlan(other) && other.isActiveForSelectedPhase !== false &&
+      other.partNum === plan.partNum && other.processCode === plan.processCode && other.operationSeq === plan.operationSeq &&
+      other.inspectionPhase === plan.inspectionPhase);
+    const quantities = others.filter(other => other.frequencyType === "Quantity" && other.frequencyUnit === "Pieces" && Number(other.frequencyValue) > 0);
+    const source = quantities.sort((a,b) => Number(a.frequencyValue) - Number(b.frequencyValue))[0]
+      || others.find(other => other.frequencyType === "Event");
+    return source ? formatFrequency(source) : "Each inspection";
+  }
   const unit = {
     Minutes: "minutes",
     Hours: "hours",
@@ -2400,6 +2676,11 @@ function refreshDueStatusBadges() {
 }
 
 function dueStatusForPlan(plan) {
+  if (isBoxNumberInspectionPlan(plan)) {
+    return planIsDueAtCurrentMachineCounter(plan)
+      ? { className: "due-status-due", label: "Due now", title: "Record the box number with this inspection." }
+      : { className: "due-status-neutral", label: "With inspection", title: "Record the box number when an inspection is due." };
+  }
   if (machineCounterBelowJobMinimum()) {
     return { className: "due-status-neutral", label: "Check counter", title: `Machine Counter must be at least ${formatInteger(minimumJobMachineCounter())}.` };
   }
@@ -2456,6 +2737,10 @@ async function submitMeasurement(event) {
   }
 
   await withInspectionSubmitFeedback(async () => {
+    if (!machineCounterComplete()) {
+      showEntryMessage("Enter a valid Machine Counter before submitting the inspection. It cannot be below the latest saved counter for this job.", "error");
+      return;
+    }
     const pendingResult = await submitPendingMeasurementInputs();
     if (pendingResult === "locked" || pendingResult === "error" || pendingResult === "empty") {
       return;
@@ -2502,6 +2787,13 @@ async function submitSingleMeasurementAndAdvance(input, moveNext, options = {}) 
       input.focus();
     }
     return "empty";
+  }
+
+  const formatError = measurementInputFormatError(input);
+  if (formatError) {
+    showEntryMessage(formatError, "error");
+    input.focus();
+    return "error";
   }
 
   if (input.dataset.submitted === "true" && input.value === input.dataset.lastSubmittedValue) {
@@ -2637,6 +2929,37 @@ function updatePlanStatus(planIndex) {
     railText.textContent = status.shortLabel;
   }
   updateProcessWarningPill(card, context?.processWarning);
+  updateSampleWatchStatuses(card, context);
+}
+
+function sampleWatchStatusMarkup(lanes, side = "") {
+  return lanes.map(lane => {
+    const location = side ? lane.lane.replace(`${side} / `, "").replace(side, "") : lane.lane;
+    const status = lane.isWatch ? "WATCH" : lane.sampleCount > 0 ? "OK" : "NEW";
+    return `<span class="sample-watch-state ${lane.isWatch ? "is-watch" : lane.sampleCount > 0 ? "is-okay" : ""}" title="${escapeHtml(lane.detail || status)}">${escapeHtml(location ? `${location}: ` : "")}${status}${lane.isWatch && lane.recoverySamples > 0 ? ` - Recovery ${lane.recoverySamples}/${lane.recoveryRequired || 2}` : ""}</span>`;
+  }).join("");
+}
+
+function updateSampleWatchStatuses(card, context) {
+  card.querySelectorAll(".sample-watch-statuses").forEach(node => node.remove());
+  const groups = [...card.querySelectorAll(".sample-side-group")];
+  groups.forEach(group => group.classList.remove("sample-side-watch", "sample-side-okay"));
+  if (!Array.isArray(context?.sampleWatches)) return;
+  const add = (host, lanes, side) => {
+    if (!lanes.length) return;
+    const status = document.createElement("div");
+    status.className = "sample-watch-statuses";
+    status.setAttribute("aria-live", "polite");
+    status.innerHTML = sampleWatchStatusMarkup(lanes, side);
+    if (side) {
+      host.classList.toggle("sample-side-watch", lanes.some(lane => lane.isWatch));
+      host.classList.toggle("sample-side-okay", lanes.every(lane => !lane.isWatch && lane.sampleCount > 0));
+      host.querySelector("legend").insertAdjacentElement("afterend", status);
+    } else host.querySelector(".sample-inputs")?.insertAdjacentElement("beforebegin", status);
+  };
+  if (groups.length) groups.forEach(group => add(group,
+    context.sampleWatches.filter(lane => lane.lane === group.dataset.sampleSide || lane.lane.startsWith(`${group.dataset.sampleSide} / `)), group.dataset.sampleSide));
+  else add(card, context.sampleWatches, "");
 }
 
 function updateProcessWarningPill(card, warning) {
@@ -2662,6 +2985,11 @@ function updateProcessWarningPill(card, warning) {
 async function submitMeasurementInput(input, options = {}) {
   if (input.disabled || input.dataset.submitting === "true") return;
   if (!inputHasValue(input)) return;
+  const formatError = measurementInputFormatError(input);
+  if (formatError) {
+    showEntryMessage(formatError, "error");
+    throw new Error(formatError);
+  }
   await waitForPendingLockClear();
   const { jobNum, resourceId } = selectedValues();
   const plan = state.selectedPlans[Number(input.dataset.planIndex)];
@@ -2695,6 +3023,7 @@ async function submitMeasurementInput(input, options = {}) {
         resourceId,
         characteristicName: plan.characteristicName,
         inspectionPhase: plan.inspectionPhase || $("inspectionPhase").value,
+        sampleIndex: Number(input.dataset.sampleIndex),
         gagePinNumber: input.dataset.gagePinNumber ? Number(input.dataset.gagePinNumber) : null,
         value,
         timestamp: new Date().toISOString(),
@@ -2810,6 +3139,7 @@ function markAcceptedMeasurementInput(input, value) {
 
 function capMeasurementDecimalPlaces(value) {
   const normalized = String(value || "").replace(",", ".");
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized.trim())) return normalized;
   const decimalIndex = normalized.indexOf(".");
   if (decimalIndex < 0) {
     return normalized;
@@ -2879,8 +3209,7 @@ function measurementInputExpectedDecimalPlaces(input) {
   const planIndex = Number(input.dataset.planIndex);
   const plan = state.selectedPlans[planIndex];
   const configuredDecimals = measurementEntryDecimalPlaces(plan, state.contexts[planIndex]);
-  if ([plan?.lslText, plan?.uslText].some(value => typeof value === "string" && value.trim() !== "")) return configuredDecimals;
-  return Math.max(Number(input.dataset.entryDecimals || 0), configuredDecimals);
+  return configuredDecimals;
 }
 
 function measurementInputHasIncompletePrecision(input) {
@@ -2948,20 +3277,27 @@ function planHasStartedEntries(planIndex) {
 }
 
 function planIsRequiredForCompletion(plan) {
+  if (isBoxNumberInspectionPlan(plan)) return planIsDueAtCurrentMachineCounter(plan);
   return !planUsesMachineCounterFrequency(plan) || planIsDueAtCurrentMachineCounter(plan);
 }
 
 function applyMachineCounterDueState() {
+  const belowMinimum = machineCounterBelowJobMinimum();
+  const startedPlans = state.selectedPlans.map((_, index) => planHasStartedEntries(index));
+  const inspectionStarted = startedPlans.some(Boolean);
   state.selectedPlans.forEach((plan, planIndex) => {
     const inputs = [...document.querySelectorAll(`.measurement-input[data-plan-index="${planIndex}"]`)];
     if (!inputs.length) {
       return;
     }
 
-    const dueOrStarted = !machineCounterBelowJobMinimum() && (planIsRequiredForCompletion(plan) || planHasStartedEntries(planIndex));
+    const dueOrStarted = startedPlans[planIndex] || (!belowMinimum && planIsRequiredForCompletion(plan));
     inputs.forEach((input) => {
-      input.disabled = !dueOrStarted;
-      input.title = dueOrStarted ? "" : "Not due at this Machine Counter.";
+      // A history refresh may raise the counter minimum while someone is typing.
+      // Preserve editable fields; the counter must still be corrected before submission.
+      const keepEditable = belowMinimum && inspectionStarted && !input.disabled;
+      input.disabled = !(dueOrStarted || keepEditable);
+      input.title = input.disabled ? "Not due at this Machine Counter." : "";
     });
   });
   updateMachineCounterDueMessage();
@@ -2975,8 +3311,17 @@ function updateMachineCounterDueMessage() {
   message.classList.remove("hidden");
 
   const set = selectedInspectionSet();
-  if (machineCounterBelowJobMinimum()) {
-    message.textContent = `Machine Counter cannot be below ${formatInteger(minimumJobMachineCounter())}, the latest saved counter for this job.`;
+  const nextScheduled = nextMachineCounterDue(set?.plans || []);
+  const minimumCounter = minimumJobMachineCounter();
+  if (set && selectedSetNeedsMachineCounter(set) &&
+      !(set.plans || []).some(planRequiresReinspection) &&
+      nextScheduled !== null && nextScheduled <= minimumCounter &&
+      (machineCounterValue() === "" || machineCounterBelowJobMinimum())) {
+    message.textContent = `Inspection already due (scheduled at ${formatInteger(nextScheduled)}). Enter the current Machine Counter, at least ${formatInteger(minimumCounter)}.`;
+    return;
+  }
+  if (machineCounterBelowJobMinimum() && !state.machineCounterEditing) {
+    message.textContent = `Machine Counter cannot be below ${formatInteger(minimumJobMachineCounter())}, the latest saved counter for this job. Your entries are preserved. Correct the counter before submitting.`;
     return;
   }
   if (!set || !selectedSetNeedsMachineCounter(set)) {
@@ -3026,8 +3371,10 @@ function normalizeMachineCounterInput() {
   input.value = input.value.replace(/[^\d]/g, "");
 }
 
-function commitMachineCounterEntry() {
+function commitMachineCounterEntry(event) {
+  state.machineCounterEditing = event?.type === "input";
   normalizeMachineCounterInput();
+  saveCurrentWorkContext();
   applyMachineCounterDueState();
   refreshDueStatusBadges();
   updateInspectionSubmitState();
@@ -3042,11 +3389,10 @@ function updateInspectionSubmitState() {
 
   const inputs = completionRequiredInputs();
   const hasInputs = inputs.length > 0;
-  const isComplete = inspectionEntryComplete();
   button.classList.toggle("hidden", !hasInputs);
   endButton.classList.toggle("hidden", !hasInputs);
   $("machineCounter").disabled = false;
-  button.disabled = state.inspectionSubmitting || !isComplete || !machineCounterComplete() || !perInspectionJobDataComplete() || Boolean(state.activeLock);
+  button.disabled = state.inspectionSubmitting || Boolean(state.activeLock);
   endButton.disabled = state.inspectionSubmitting || Boolean(state.activeLock);
 }
 
@@ -3099,6 +3445,7 @@ async function resetCompletedInspectionEntry() {
       clearVisibleMeasurementInputs();
       clearPerInspectionJobDataInputs();
       $("machineCounter").value = "";
+      saveCurrentWorkContext();
       updateInspectionSubmitState();
       showEntryMessage("Server is unavailable. Inspection saved locally for sync; continue with the next inspection.", "warn");
       return;
@@ -3115,11 +3462,18 @@ async function resetCompletedInspectionEntry() {
   clearVisibleMeasurementInputs();
   clearPerInspectionJobDataInputs();
   $("machineCounter").value = "";
+  saveCurrentWorkContext();
   updateInspectionSubmitState();
   showEntryMessage("Inspection submitted. Fields cleared for the next inspection.", "ok");
+  returnToInspectionBeginning();
   loadContext().catch((error) => {
     showEntryMessage("Inspection submitted, but live status could not be refreshed. " + readableError(error), "warn");
   });
+}
+
+function returnToInspectionBeginning() {
+  $("machineCounter").focus({ preventScroll: true });
+  $("measurementPanel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function failedInspectionInputs() {
@@ -3232,6 +3586,7 @@ async function endFailedInspection() {
     clearVisibleMeasurementInputs();
     clearPerInspectionJobDataInputs();
     $("machineCounter").value = "";
+    saveCurrentWorkContext();
     await loadContext();
     await loadJobNotes($("jobNum").value.trim());
     updateInspectionSubmitState();
@@ -3273,7 +3628,7 @@ function showManualFailedInspectionDialog() {
     lockedAt: new Date().toISOString(),
     detail: `${phase} inspection will be marked failed. Enter the cause and action taken.`
   };
-  $("causeCategory").value = "Machine";
+  $("causeCategory").value = "";
   $("causeText").value = "";
   $("solutionText").value = "";
   renderLock(state.activeLock);
@@ -3395,12 +3750,24 @@ function normalizeMeasurementInput(input) {
     updateMeasurementDraft(input);
     return;
   }
+  input.value = capMeasurementDecimalPlaces(input.value.trim());
+  updateMeasurementDraft(input);
+}
+
+function measurementInputFormatError(input) {
+  if (input.dataset.entryType !== "Variable") return null;
+  const text = input.value.trim().replace(",", ".");
   const plan = state.selectedPlans[Number(input.dataset.planIndex)];
-  const parsed = parseDeviceMeasurement(input.value, plan);
-  if (parsed !== null) {
-    input.value = parsed;
-    updateMeasurementDraft(input);
+  if (isBoxNumberInspectionPlan(plan)) {
+    return /^\d+$/.test(text) && Number.isSafeInteger(Number(text)) ? null : `${sampleLabel(input)} must be a whole number.`;
   }
+  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) {
+    return `${sampleLabel(input)} must contain one complete numeric measurement.`;
+  }
+  if (measurementInputExpectedDecimalPlaces(input) > 0 && !text.includes(".")) {
+    return `${sampleLabel(input)} must include a decimal point. Enter the complete measurement.`;
+  }
+  return null;
 }
 
 function parseDeviceMeasurement(rawValue, plan = null) {
@@ -3676,6 +4043,7 @@ async function loadTrend() {
 
 function drawTrend(points, data = {}) {
   const canvas = $("trendCanvas");
+  resetChartPointHover(canvas);
   const ctx = canvas.getContext("2d");
   const width = canvas.width;
   const height = canvas.height;
@@ -3701,9 +4069,7 @@ function drawTrend(points, data = {}) {
   $("trendMessage").textContent = `${points.length} point${points.length === 1 ? "" : "s"} for ${state.trendCharacteristic} / ${chartTypeLabel(chartType)}`;
   const min = Math.min(...values, ...limitValues);
   const max = Math.max(...values, ...limitValues);
-  const spread = max === min ? 1 : max - min;
-  const low = min - spread * 0.1;
-  const high = max + spread * 0.1;
+  const { low, high } = chartDisplayBounds(min, max, isBoxNumberJobDataField(state.trendCharacteristic));
   const x = (index) => padding.left + (points.length === 1 ? plotWidth / 2 : (index / (points.length - 1)) * plotWidth);
   const y = (value) => padding.top + (1 - ((Number(value) - low) / (high - low))) * plotHeight;
 
@@ -3716,8 +4082,8 @@ function drawTrend(points, data = {}) {
     if (chartType === "ControlLimits") {
       drawLimitLine(ctx, y, data.upperControlLimit, "UCL", "#c76508", width, padding);
       drawLimitLine(ctx, y, data.lowerControlLimit, "LCL", "#c76508", width, padding);
-      drawLimitLine(ctx, y, data.upperSpecLimit, "USL", "#b42318", width, padding);
-      drawLimitLine(ctx, y, data.lowerSpecLimit, "LSL", "#b42318", width, padding);
+      drawLimitLine(ctx, y, data.upperSpecLimit, "USL", "#b42318", width, padding, data.upperSpecLimitText);
+      drawLimitLine(ctx, y, data.lowerSpecLimit, "LSL", "#b42318", width, padding, data.lowerSpecLimitText);
     }
     if (chartType === "Run") {
       drawLimitLine(ctx, y, data.mean, "Mean", "#067647", width, padding);
@@ -3727,8 +4093,24 @@ function drawTrend(points, data = {}) {
 
   ctx.fillStyle = "#5f6f82";
   ctx.font = "12px Segoe UI, Arial";
-  ctx.fillText(formatNumber(low), 6, padding.top + plotHeight);
-  ctx.fillText(formatNumber(high), 6, padding.top + 8);
+  ctx.fillText(formatChartNumber(low), 6, padding.top + plotHeight);
+  ctx.fillText(formatChartNumber(high), 6, padding.top + 8);
+}
+
+function chartDisplayBounds(min, max, wholeNumbers = false) {
+  const spread = max === min ? 1 : max - min;
+  let low = min - spread * 0.1;
+  let high = max + spread * 0.1;
+  if (wholeNumbers) {
+    low = Math.max(0, Math.floor(low));
+    high = low + Math.max(4, Math.ceil((high - low) / 4) * 4);
+  }
+  return { low, high };
+}
+
+function formatChartNumber(value) {
+  if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return "-";
+  return String(Number(Number(value).toPrecision(12)));
 }
 
 function chartPointColor(point, normalColor = "#0f63b8") {
@@ -3736,6 +4118,47 @@ function chartPointColor(point, normalColor = "#0f63b8") {
   if (point.isFailed || (point.ruleViolations || []).some(rule => failures.includes(rule))) return "#b42318";
   if (point.isWatch) return "#e0a000";
   return normalColor;
+}
+
+function chartPointHoverText(point) {
+  const lines = [`Value: ${formatNumber(point.value)}`];
+  if (point.rangeValue !== undefined) lines.push(`Moving range: ${formatChartNumber(point.rangeValue)}`);
+  if (point.timestamp) lines.push(formatDateTime(point.timestamp));
+  return lines.join("\n");
+}
+
+function resetChartPointHover(canvas) {
+  canvas._chartHoverPoints = [];
+  if (canvas._chartHoverTooltip) {
+    canvas._chartHoverTooltip.hidden = true;
+    return;
+  }
+  const tooltip = document.createElement("div");
+  tooltip.className = "chart-point-tooltip";
+  tooltip.setAttribute("role", "tooltip");
+  tooltip.hidden = true;
+  canvas.parentElement.appendChild(tooltip);
+  canvas._chartHoverTooltip = tooltip;
+  canvas.addEventListener("pointerleave", () => { tooltip.hidden = true; });
+  canvas.addEventListener("pointermove", (event) => {
+    const bounds = canvas.getBoundingClientRect();
+    let nearest = null;
+    let distance = 12 * 12;
+    for (const candidate of canvas._chartHoverPoints) {
+      const x = bounds.left + candidate.x * bounds.width / canvas.width;
+      const y = bounds.top + candidate.y * bounds.height / canvas.height;
+      const squared = (x - event.clientX) ** 2 + (y - event.clientY) ** 2;
+      if (squared <= distance) { nearest = candidate; distance = squared; }
+    }
+    if (!nearest) { tooltip.hidden = true; return; }
+    tooltip.textContent = chartPointHoverText(nearest.point);
+    tooltip.hidden = false;
+    const size = tooltip.getBoundingClientRect();
+    const left = Math.max(8, Math.min(event.clientX + 14, window.innerWidth - size.width - 8));
+    const top = Math.max(8, Math.min(event.clientY + 14, window.innerHeight - size.height - 8));
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  });
 }
 
 function drawLineSeries(ctx, points, xOf, yOf) {
@@ -3755,6 +4178,7 @@ function drawLineSeries(ctx, points, xOf, yOf) {
     ctx.fillStyle = chartPointColor(point);
     ctx.arc(xOf(point, index), yOf(point, index), 4, 0, Math.PI * 2);
     ctx.fill();
+    ctx.canvas?._chartHoverPoints?.push({ x: xOf(point, index), y: yOf(point, index), point });
   });
 }
 
@@ -3912,9 +4336,9 @@ const RULE_DETAILS = {
   },
   Custom: {
     title: "Custom Rule",
-    subtitle: "Completed inspection averages / warning only",
+    subtitle: "Individual samples / warning only",
     body: `
-      <p>Choose how many consecutive completed inspection averages must move toward a specification limit. Each average must move strictly in that direction; an equal or reversing average breaks the trend. This rule does not use sigma or require control limits.</p>`
+      <p>Choose how many consecutive saved samples must move toward a specification limit. Separate sides and measuring locations are evaluated independently. This rule does not use sigma or require control limits.</p>`
   },
   SpecLimitOnly: {
     title: "Spec Limit Only",
@@ -3959,7 +4383,7 @@ function drawChartFrame(ctx, padding, plotWidth, plotHeight) {
   }
 }
 
-function drawLimitLine(ctx, scaleY, value, label, color, width, padding) {
+function drawLimitLine(ctx, scaleY, value, label, color, width, padding, valueText = null) {
   if (value === null || value === undefined) return;
   const y = scaleY(value);
   ctx.strokeStyle = color;
@@ -3972,7 +4396,9 @@ function drawLimitLine(ctx, scaleY, value, label, color, width, padding) {
   ctx.setLineDash([]);
   ctx.fillStyle = color;
   ctx.font = "11px Segoe UI, Arial";
-  ctx.fillText(label, width - padding.right - 28, y - 4);
+  ctx.textAlign = "right";
+  ctx.fillText(`${label}: ${valueText ?? formatChartNumber(value)}`, width - padding.right - 4, y - 4);
+  ctx.textAlign = "left";
 }
 
 async function loadJobTags(jobNum) {
@@ -4237,8 +4663,82 @@ function renderHistoryList(list, entries) {
       editButton.addEventListener("click", () => editMaterialLot(entry));
       item.appendChild(editButton);
     }
+    if (list.id === "jobNoteList" && canCorrectJobMachineCounter(entry)) {
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "secondary compact-history-button";
+      editButton.textContent = "Edit Machine Count";
+      editButton.addEventListener("click", () => openJobMachineCounterEditor(entry, item, editButton));
+      item.appendChild(editButton);
+    }
     list.appendChild(item);
   });
+}
+
+function canCorrectJobMachineCounter(entry) {
+  return hasPermission("CanEnterInspections") && ["PhaseComplete", "InspectionFailed"].includes(entry.entryType) &&
+    (canEditInspectionHistory() || String(entry.operatorUserId || "").toLowerCase() === String(state.user?.userName || "").toLowerCase());
+}
+
+function openJobMachineCounterEditor(entry, item, editButton) {
+  if (!canCorrectJobMachineCounter(entry) || item.querySelector(".job-counter-edit")) return;
+  const editor = document.createElement("div");
+  editor.className = "job-counter-edit";
+  editor.innerHTML = `<label><span>Correct Machine Count</span><input class="job-counter-value" type="number" min="0" max="9007199254740991" step="1" value="${escapeHtml(entry.machineCounter ?? "")}"></label>
+    <label><span>Reason for correction</span><input class="job-counter-reason" type="text"></label>
+    <div class="job-counter-actions"><button type="button" class="job-counter-save">Save Count</button><button type="button" class="secondary job-counter-cancel">Cancel</button></div>
+    <p class="message job-counter-message" role="status"></p>`;
+  editButton.hidden = true;
+  editor.querySelector(".job-counter-cancel").addEventListener("click", () => { editor.remove(); editButton.hidden = false; });
+  editor.querySelector(".job-counter-save").addEventListener("click", () => saveJobMachineCounter(entry, editor, editButton));
+  editor.querySelectorAll("input").forEach(input => input.addEventListener("keydown", event => {
+    if (event.key === "Enter") { event.preventDefault(); editor.querySelector(".job-counter-save").click(); }
+  }));
+  item.appendChild(editor);
+  editor.querySelector(".job-counter-value").focus();
+}
+
+async function saveJobMachineCounter(entry, editor, editButton) {
+  if (editor.inert || !canCorrectJobMachineCounter(entry)) return;
+  const input = editor.querySelector(".job-counter-value");
+  const reason = editor.querySelector(".job-counter-reason").value.trim();
+  const message = editor.querySelector(".job-counter-message");
+  const counter = Number(input.value);
+  if (!input.value.trim() || !Number.isSafeInteger(counter) || counter < 0 || !reason) {
+    message.textContent = "Enter a whole-number Machine Count and a reason for the correction.";
+    message.className = "message error job-counter-message";
+    return;
+  }
+  editor.inert = true;
+  message.textContent = "Saving correction...";
+  let saved = false;
+  try {
+    await api(`/jobs/${encodeURIComponent(entry.jobNum)}/inspections/${entry.id}/machine-counter`, {
+      method: "PATCH", body: JSON.stringify({ machineCounter: counter, reason,
+        expectedMachineCounter: entry.machineCounter ?? null, isFailed: entry.entryType === "InspectionFailed" })
+    });
+    saved = true;
+    state.completedMachineCounterBaselines.delete(completionBaselineKey({ jobNum: entry.jobNum }));
+    state.jobMachineCounterMinimumCache = null;
+    if (selectedValues().jobNum !== entry.jobNum) return;
+    const { resourceId } = selectedValues();
+    const plans = state.selectedPlans;
+    const contexts = resourceId && plans.length ? await loadVariableContexts(entry.jobNum, resourceId, plans) : null;
+    const history = await api(`/jobs/${encodeURIComponent(entry.jobNum)}/history`);
+    if (selectedValues().jobNum !== entry.jobNum) return;
+    if (contexts && state.selectedPlans === plans && selectedValues().resourceId === resourceId) state.contexts = contexts;
+    state.jobNotes = history;
+    state.phaseGateHistoryCache.set(entry.jobNum.trim().toLowerCase(), history);
+    renderJobNotes(history);
+    applyMachineCounterDueState();
+    refreshDueStatusBadges();
+    $("jobNoteMessage").textContent = "Machine Count corrected. Inspection results are unchanged.";
+    $("jobNoteMessage").className = "message ok";
+  } catch (error) {
+    message.textContent = saved ? "Correction saved. Reload the job to refresh history and the next due count." : readableError(error);
+    message.className = "message error job-counter-message";
+    if (saved) { editor.querySelector(".job-counter-save").disabled = true; editButton.hidden = true; }
+  } finally { editor.inert = false; }
 }
 
 function historyEntryTitle(entry) {
@@ -4409,12 +4909,22 @@ function isBoxNumberJobDataField(fieldName) {
   return normalized === "box" ||
     normalized === "box #" ||
     normalized === "box number" ||
+    normalized === "tote" ||
+    normalized === "tote #" ||
+    normalized === "tote number" ||
     normalized === "serial #" ||
-    normalized === "serial number";
+    normalized === "serial number" ||
+    normalized === "serial number / box number";
 }
 
 function isBoxNumberInspectionPlan(plan) {
   return isBoxNumberJobDataField(plan?.characteristicName);
+}
+
+function isDrilledSerialInspectionPlan(plan) {
+  const name = normalizedInspectionItemName(plan?.characteristicName);
+  return String(plan?.productGroup || "").toLowerCase().includes("drilled") &&
+    (name === "serial" || name === "serial number" || name === "serial number box number");
 }
 
 function canEditMaterialLots() {
@@ -4473,6 +4983,12 @@ function showMaterialEditMessage(message, kind, options = {}) {
 
 async function clearLock(event) {
   event?.preventDefault?.();
+  if (!$("causeCategory").value) {
+    $("overrideMessage").textContent = "Select a cause category.";
+    $("overrideMessage").className = "message error";
+    $("causeCategory").focus();
+    return;
+  }
   if ($("causeCategory").value !== "User Error") {
     $("overrideMessage").textContent = "Only User Error can clear a lock. Use End Failed Inspection for this cause.";
     $("overrideMessage").className = "message error";
@@ -4495,6 +5011,7 @@ async function clearLock(event) {
     return;
   }
 
+  const clearRequest = buildLockClearRequest(clearedLock);
   hideLockForClearIntent(clearedLock);
 
   let resolvePendingLockClear;
@@ -4508,8 +5025,8 @@ async function clearLock(event) {
   applyLocalLockClear(clearedLock);
 
   afterLockScreenPaint(() => {
-    showEntryMessage("Lock cleared. Correct the entry and continue.", "ok");
-    finishClearLock(clearedLock, resolvePendingLockClear, rejectPendingLockClear);
+    showEntryMessage("Clearing User Error...", "");
+    finishClearLock(clearedLock, resolvePendingLockClear, rejectPendingLockClear, clearRequest);
   });
 }
 
@@ -4526,23 +5043,29 @@ function hideLockForClearIntent(lock = state.activeLock) {
   hideLockPanelImmediately();
 }
 
-function finishClearLock(clearedLock, resolvePendingLockClear, rejectPendingLockClear) {
-  try {
-    const payload = {
-      overrideUserName: $("overrideUserName").value.trim(),
-      overridePassword: $("overridePassword").value,
+function buildLockClearRequest(clearedLock) {
+    const useSession = userErrorUsesSignedInSession(clearedLock);
+    return {
+      overrideUserName: useSession ? state.user.userName : $("overrideUserName").value.trim(),
+      overridePassword: useSession ? "" : $("overridePassword").value,
       causeCategory: $("causeCategory").value,
       causeText: "",
       solutionText: "",
       whyStandardProcessWasBypassed: null,
       unlockedAt: new Date().toISOString()
     };
+}
+
+function finishClearLock(clearedLock, resolvePendingLockClear, rejectPendingLockClear, clearRequest) {
+  try {
+    const payload = clearRequest || buildLockClearRequest(clearedLock);
 
     api(`/alerts/${clearedLock.alertId}/override`, {
       method: "POST",
       body: JSON.stringify(payload)
     })
       .then(() => {
+          showEntryMessage("Lock cleared. Correct the entry and continue.", "ok");
           resolvePendingLockClear?.();
           if (state.pendingLockClearAlertId === (clearedLock.alertId || "")) {
             state.pendingLockClearPromise = null;
@@ -4552,7 +5075,7 @@ function finishClearLock(clearedLock, resolvePendingLockClear, rejectPendingLock
             state.pendingClearLock = null;
           }
           $("overridePassword").value = "";
-          $("causeCategory").value = "Machine";
+          $("causeCategory").value = "";
           $("causeText").value = "";
           $("solutionText").value = "";
           const { jobNum } = selectedValues();
@@ -4658,7 +5181,10 @@ function planIndexForLock(lock) {
   }
 
   return state.selectedPlans.findIndex((plan) =>
-    String(plan.characteristicName || "").toLowerCase() === String(lock.characteristicName || "").toLowerCase());
+    String(plan.characteristicName || "").toLowerCase() === String(lock.characteristicName || "").toLowerCase() ||
+    String(plan.partNum) === "61033" && plan.sampleLayout === "LowerUpper" &&
+    plan.characteristicName === "Semi Shears to Spring Top" &&
+    ["Semi Shears to Spring Top - Lower", "Semi Shears to Spring Top - Upper"].includes(lock.characteristicName));
 }
 
 function focusLockMeasurementInput(lock) {
@@ -4735,7 +5261,7 @@ async function refreshLockStatus() {
 function resetLockForm() {
   $("overrideUserName").value = canCurrentUserOverride() ? state.user.userName : "";
   $("overridePassword").value = "";
-  $("causeCategory").value = "Machine";
+  $("causeCategory").value = "";
   $("causeText").value = "";
   $("solutionText").value = "";
   $("overrideMessage").textContent = "Unlock form reset.";
@@ -4900,7 +5426,7 @@ async function saveAdminNoteReply(event) {
   const button = form.querySelector('button[type="submit"]');
   const replyText = input.value.trim();
   if (!replyText) { message.textContent = "Enter a response."; message.className = "message error"; return; }
-  if (!form.dataset.requestId || form.dataset.sentText !== replyText) form.dataset.requestId = crypto.randomUUID();
+  if (!form.dataset.requestId || form.dataset.sentText !== replyText) form.dataset.requestId = newRequestId();
   form.dataset.sentText = replyText;
   form.dataset.saving = "true";
   button.disabled = true;
@@ -5901,7 +6427,7 @@ function renderReviewMeasurementDetail(container, groupId, measurement) {
         <option value="Spool" ${normalizeInspectionPhase(measurement.inspectionPhase) === "Spool" ? "selected" : ""}>Spool</option>
       </select>` : escapeHtml(measurement.inspectionPhase)}
     </span>
-    <span>${escapeHtml(measurement.characteristicName)}${measurement.isWatch ? `<small class="status-text warn">Watch: ${escapeHtml(measurement.watchReason)}</small>` : ""}</span>
+    <span>${escapeHtml(measurement.characteristicName)}${measurement.sampleLabel ? `<small>${escapeHtml(measurement.sampleLabel)}</small>` : ""}${measurement.isWatch ? `<small class="status-text warn">Watch: ${escapeHtml(measurement.watchReason)}</small>` : ""}</span>
     <span>${reviewMeasurementValueControl(measurement)}</span>
     <span>${escapeHtml(measurement.resourceId)}${measurement.isOutOfSpec ? ` <strong class="status-text bad">Out of spec</strong>` : measurement.isOutOfControl ? ` <strong class="status-text warn">Out of control</strong>` : ""}</span>
     <span>${escapeHtml(measurement.processCode)} ${measurement.operationSeq}</span>
@@ -6059,7 +6585,7 @@ function inspectionCompletionMeasurements(entry, measurementById) {
 }
 
 function reviewMeasurementValueControl(row) {
-  if (!canEditInspectionHistory()) return escapeHtml(row.characteristicType === "Attribute" ? (Number(row.value) === 1 ? "Accept" : "Reject") : String(row.value));
+  if (!canEditInspectionHistory()) return escapeHtml(row.characteristicType === "Attribute" ? (Number(row.value) === 1 ? "Accept" : "Reject") : (row.valueText ?? String(row.value)));
   if (row.characteristicType === "Attribute") {
     return `
       <select class="review-measurement-value">
@@ -6068,7 +6594,7 @@ function reviewMeasurementValueControl(row) {
       </select>`;
   }
 
-  return `<input class="review-measurement-value" type="number" step="0.00001" value="${Number(row.value)}">`;
+  return `<input class="review-measurement-value" type="number" step="0.00001" value="${escapeHtml(row.valueText ?? String(row.value))}">`;
 }
 
 
@@ -6470,6 +6996,7 @@ function dateTimeLocalValue(id) {
 
 function drawReport(points, data = {}, options = {}) {
   const canvas = options.canvas;
+  resetChartPointHover(canvas);
   const ctx = canvas.getContext("2d");
   const width = canvas.width;
   const height = canvas.height;
@@ -6493,9 +7020,8 @@ function drawReport(points, data = {}, options = {}) {
     .map(Number);
   const min = Math.min(...values, ...limitValues);
   const max = Math.max(...values, ...limitValues);
-  const spread = max === min ? 1 : max - min;
-  const low = min - spread * 0.1;
-  const high = max + spread * 0.1;
+  const { low, high } = chartDisplayBounds(min, max,
+    isBoxNumberJobDataField(options.characteristicName || $("reportCharacteristicName").value));
 
   if (chartType === "Histogram") {
     drawHistogram(ctx, points, padding, plotWidth, plotHeight, low, high);
@@ -6517,8 +7043,8 @@ function drawReport(points, data = {}, options = {}) {
   if (chartType === "ControlLimits") {
     drawLimitLine(ctx, y, data.upperControlLimit, "UCL", "#c76508", width, padding);
     drawLimitLine(ctx, y, data.lowerControlLimit, "LCL", "#c76508", width, padding);
-    drawLimitLine(ctx, y, data.upperSpecLimit, "USL", "#b42318", width, padding);
-    drawLimitLine(ctx, y, data.lowerSpecLimit, "LSL", "#b42318", width, padding);
+    drawLimitLine(ctx, y, data.upperSpecLimit, "USL", "#b42318", width, padding, data.upperSpecLimitText);
+    drawLimitLine(ctx, y, data.lowerSpecLimit, "LSL", "#b42318", width, padding, data.lowerSpecLimitText);
   }
   if (chartType === "Run") {
     drawLimitLine(ctx, y, data.mean, "Mean", "#067647", width, padding);
@@ -6550,7 +7076,7 @@ function drawReportHeader(ctx, width, points, data, chartType, characteristicNam
   ctx.font = "11px Segoe UI, Arial";
   ctx.fillText(filters, 12, 38);
   if (!stats) return;
-  const summary = `Count ${stats.count}   Min ${formatNumber(stats.min)}   Max ${formatNumber(stats.max)}   Mean ${formatNumber(data.mean ?? stats.mean)}   Std Dev ${formatNumber(stats.stdDev)}`;
+  const summary = `Count ${stats.count}   Min ${formatNumber(stats.min)}   Max ${formatNumber(stats.max)}   Mean ${formatChartNumber(data.mean ?? stats.mean)}   Std Dev ${formatChartNumber(stats.stdDev)}`;
   ctx.fillStyle = "#344054";
   ctx.textAlign = "right";
   ctx.fillText(summary, width - 12, 20);
@@ -6572,7 +7098,7 @@ function drawYAxisDetails(ctx, padding, plotWidth, plotHeight, low, high) {
   for (let index = 0; index <= 4; index++) {
     const value = high - ((high - low) / 4) * index;
     const y = padding.top + (plotHeight / 4) * index;
-    ctx.fillText(formatNumber(value), padding.left - 8, y + 4);
+    ctx.fillText(formatChartNumber(value), padding.left - 8, y + 4);
   }
   ctx.textAlign = "left";
 }
@@ -6631,7 +7157,7 @@ function drawHistogramDetails(ctx, points, padding, plotWidth, plotHeight, low, 
     const x = padding.left + (index + 0.5) * (plotWidth / bins.length);
     const y = padding.top + plotHeight - (bin.count / maxBin) * plotHeight;
     ctx.fillText(String(bin.count), x, y - 5);
-    ctx.fillText(`${formatNumber(bin.low)}-${formatNumber(bin.high)}`, x, padding.top + plotHeight + 18);
+    ctx.fillText(`${formatChartNumber(bin.low)}-${formatChartNumber(bin.high)}`, x, padding.top + plotHeight + 18);
   });
   ctx.textAlign = "left";
 }
@@ -6651,7 +7177,7 @@ function drawMovingRangeDetails(ctx, points, padding, plotWidth, plotHeight) {
     const x = padding.left + (points.length === 1 ? plotWidth / 2 : (index / (points.length - 1)) * plotWidth);
     const y = padding.top + (1 - (range / high)) * plotHeight;
     ctx.fillStyle = chartPointColor(point, "#344054");
-    ctx.fillText(formatNumber(range), x, Math.max(12, y - 8));
+    ctx.fillText(formatChartNumber(range), x, Math.max(12, y - 8));
   });
   ctx.textAlign = "left";
 }
@@ -7279,7 +7805,7 @@ function addSetupVariableRow(values = {}, type = values.characteristicType || ""
   row.querySelector(".setup-unit").value = values.unitOfMeasure || "";
   row.querySelector(".setup-location").value = values.location || "";
   row.querySelector(".setup-method").value = values.inspectionMethod || "";
-  row.querySelector(".setup-nominal").value = values.nominal ?? "";
+  row.querySelector(".setup-nominal").value = values.nominalText ?? values.nominal ?? "";
   row.querySelector(".setup-lsl").value = values.lslText ?? values.lsl ?? "";
   row.querySelector(".setup-usl").value = values.uslText ?? values.usl ?? "";
   row.querySelector(".setup-lcl").value = values.lcl ?? "";
@@ -7472,7 +7998,19 @@ function loadSelectedPartSetup() {
 
 function setupVariableGroups(plans) {
   const groups = new Map();
-  plans.forEach((plan) => {
+  // Use one phase as the ordering reference, rather than mixing each variable's
+  // first returned phase (whose compacted positions can contradict each other).
+  const phaseCounts = new Map();
+  plans.forEach(plan => {
+    const phase = normalizeInspectionPhase(plan.inspectionPhase);
+    phaseCounts.set(phase, (phaseCounts.get(phase) || 0) + 1);
+  });
+  const phasePriority = ["Setup", "Startup", "In Process", "Coil Change", "Spool", "End of Spool"];
+  const phases = [...phaseCounts.keys()].sort((a, b) =>
+    phaseCounts.get(b) - phaseCounts.get(a) || phasePriority.indexOf(a) - phasePriority.indexOf(b));
+  const orderedPlans = [...plans].sort((a, b) =>
+    phases.indexOf(normalizeInspectionPhase(a.inspectionPhase)) - phases.indexOf(normalizeInspectionPhase(b.inspectionPhase)));
+  orderedPlans.forEach((plan) => {
     const key = `${plan.characteristicName}|${plan.characteristicType}`.toLowerCase();
     if (!groups.has(key)) {
       groups.set(key, {
@@ -7620,12 +8158,12 @@ function updateCustomRuleSummary() {
   $("customZoneDistanceLabel").classList.toggle("hidden", o.zoneMode !== "Distance");
   const zone = o.zoneMode === "PercentSpan" ? `${o.zonePercent}% of the specification span` : `${o.zoneDistance} measurement units`;
   const conditions = [];
-  if (o.trendEnabled) conditions.push(`${count} ${o.resetOnEqual && o.resetOnReversal ? "consecutive " : "qualifying "}completed inspection averages move toward ${direction}`);
+  if (o.trendEnabled) conditions.push(`${count} ${o.resetOnEqual && o.resetOnReversal ? "consecutive " : "qualifying "}saved samples move toward ${direction}`);
   if (o.nearLimitEnabled) conditions.push(`any valid sample is within ${zone} of ${direction}`);
-  if (o.repeatedNearLimitEnabled) conditions.push(`${o.repeatedCount} of ${o.repeatedWindow} completed inspections have a sample in that warning zone on the same side`);
+  if (o.repeatedNearLimitEnabled) conditions.push(`${o.repeatedCount} of ${o.repeatedWindow} saved samples are in that warning zone on the same side`);
   $("customRuleSummary").textContent = !o.enabled ? "Custom Watch rules are disabled. Individual out-of-spec lockouts remain active." :
     !conditions.length ? "No Watch conditions are enabled. Individual out-of-spec lockouts remain active." :
-    `Watch when ${conditions.join(o.combination === "All" ? " AND " : " OR ")}. Return to OK after ${o.recoveryInspections} consecutive completed inspections with all enabled conditions clear.`;
+    `Watch when ${conditions.join(o.combination === "All" ? " AND " : " OR ")}. Return to OK after ${o.recoveryInspections} consecutive normal samples moving back toward nominal with all enabled conditions clear. Each side and measuring location is tracked separately, across inspections.`;
 }
 
 function defaultCustomRule() {
@@ -7638,7 +8176,7 @@ function defaultCustomRule() {
     includeWesternElectric: false,
     warningBehavior: "Warning",
     options: defaultCustomWatchOptions(),
-    notes: "Uses consecutive completed inspection averages moving toward a specification limit."
+    notes: "Uses consecutive saved samples, with separate sequences for each side and measuring location."
   };
 }
 
@@ -7728,7 +8266,7 @@ function setupVariableRows() {
     location: row.querySelector(".setup-location").value.trim(),
     inspectionMethod: row.querySelector(".setup-method").value.trim(),
     phaseSettings: setupPhaseRows(row),
-    nominal: optionalInputNumber(row.querySelector(".setup-nominal")),
+    nominal: row.querySelector(".setup-nominal").value.trim() || null,
     lsl: row.querySelector(".setup-lsl").value.trim() || null,
     usl: row.querySelector(".setup-usl").value.trim() || null,
     lcl: optionalInputNumber(row.querySelector(".setup-lcl")),
@@ -7795,7 +8333,7 @@ function setupVariableEditFields(variable, original, plan) {
   const result = {};
   for (const field of fields) {
     result[field] = original && plan && JSON.stringify(variable[field]) === JSON.stringify(original[field])
-      ? plan[field] ?? null : variable[field];
+      ? (plan[`${field}Text`] ?? plan[field]) ?? null : variable[field];
   }
   result.lcl = variable.lcl;
   result.ucl = variable.ucl;
@@ -7805,8 +8343,8 @@ function setupVariableEditFields(variable, original, plan) {
 
 function setupVariableHasEdits(variable, original) {
   if (!original) return true;
-  const { phaseSettings: ignoredNew, originalCharacteristicName: ignoredNewName, ...current } = variable;
-  const { phaseSettings: ignoredOld, originalCharacteristicName: ignoredOldName, ...previous } = original;
+  const { phaseSettings: ignoredNew, originalCharacteristicName: ignoredNewName, displayOrder: ignoredNewOrder, ...current } = variable;
+  const { phaseSettings: ignoredOld, originalCharacteristicName: ignoredOldName, displayOrder: ignoredOldOrder, ...previous } = original;
   return JSON.stringify(current) !== JSON.stringify(previous);
 }
 
@@ -7831,38 +8369,50 @@ async function saveInspectionSetup(event) {
   const form = $("inspectionSetupForm");
   const button = form.querySelector('button[type="submit"]');
   const buttonText = button.textContent;
+  const baseline = state.loadedSetupDraft;
+  const baseRequest = inspectionSetupBaseRequest();
+  const baseChanged = !baseline || JSON.stringify(baseRequest) !== JSON.stringify(baseline.base);
+  const changeGroup = newRequestId();
   state.setupSaving = true;
-  state.setupChangeGroup = crypto.randomUUID();
+  state.setupChangeGroup = changeGroup;
   button.disabled = true;
   button.textContent = "Saving...";
   form.inert = true;
   $("inspectionSetupMessage").textContent = "Saving changes...";
   $("inspectionSetupMessage").className = "message";
-  const baseline = state.loadedSetupDraft;
-  const baseRequest = inspectionSetupBaseRequest();
-  const baseChanged = !baseline || JSON.stringify(baseRequest) !== JSON.stringify(baseline.base);
+  let committed = false;
   try {
+    const changes = { partNum: baseRequest.partNum, inspections: [], removedPhases: [], jobDataFields: [], materialFields: [], inspectionOrders: [] };
+    const orderChanged = baseline && variables.some(variable => {
+      const original = baseline.variables.find(old => old.characteristicName === (variable.originalCharacteristicName || variable.characteristicName));
+      return original && original.displayOrder !== variable.displayOrder;
+    });
+    if (orderChanged) {
+      for (const phase of INSPECTION_PHASES) {
+        [...variables].sort((a, b) => a.displayOrder - b.displayOrder)
+          .filter(variable => variable.phaseSettings.some(setting => setting.inspectionPhase === phase && setting.isRequired))
+          .forEach(variable => changes.inspectionOrders.push({
+            processCode: baseRequest.processCode, operationSeq: baseRequest.operationSeq,
+            characteristicName: variable.characteristicName, inspectionPhase: phase, displayOrder: variable.displayOrder
+          }));
+      }
+    }
 
     for (const field of jobDataFields) {
       if (!baseChanged && baseline.jobDataFields.some(old => JSON.stringify(old) === JSON.stringify(field))) continue;
-      await api("/setup/job-data-fields", {
-        method: "POST",
-        body: JSON.stringify({
+      changes.jobDataFields.push({
           partNum: baseRequest.partNum,
           inspectionPhase: baseRequest.inspectionPhase || "In Process",
           fieldName: field.fieldName,
           isRequired: field.isRequired,
           displayOrder: field.displayOrder,
           originalFieldName: field.originalFieldName
-        })
       });
     }
 
     for (const field of materialFields) {
       if (!baseChanged && baseline.materialFields.some(old => JSON.stringify(old) === JSON.stringify(field))) continue;
-      await api("/setup/material-fields", {
-        method: "POST",
-        body: JSON.stringify({
+      changes.materialFields.push({
           partNum: baseRequest.partNum,
           inspectionPhase: baseRequest.inspectionPhase,
           materialName: field.materialName,
@@ -7871,7 +8421,6 @@ async function saveInspectionSetup(event) {
           isRequired: field.isRequired,
           displayOrder: field.displayOrder,
           originalMaterialName: field.originalMaterialName
-        })
       });
     }
 
@@ -7880,9 +8429,7 @@ async function saveInspectionSetup(event) {
       const rowChanged = setupVariableHasEdits(variable, original);
       for (const phase of variable.phaseSettings.filter((item) => !item.isRequired)) {
         if (!original?.phaseSettings.some(old => old.inspectionPhase === phase.inspectionPhase && old.isRequired)) continue;
-        await api("/setup/inspection-plans/delete-phase", {
-          method: "POST",
-          body: JSON.stringify({
+        changes.removedPhases.push({
             partNum: baseRequest.partNum,
             processCode: baseRequest.processCode,
             operationSeq: baseRequest.operationSeq,
@@ -7891,7 +8438,6 @@ async function saveInspectionSetup(event) {
             originalProcessCode: state.editingSetup?.processCode || null,
             originalOperationSeq: state.editingSetup?.operationSeq || null,
             originalCharacteristicName: variable.originalCharacteristicName
-          })
         });
       }
 
@@ -7899,9 +8445,7 @@ async function saveInspectionSetup(event) {
         const oldPhase = original?.phaseSettings.find(old => old.inspectionPhase === phase.inspectionPhase);
         if (!baseChanged && !rowChanged && JSON.stringify(phase) === JSON.stringify(oldPhase)) continue;
         const originalPlan = baseline?.plans.find(plan => plan.characteristicName === original?.characteristicName && plan.inspectionPhase === phase.inspectionPhase);
-        await api("/setup/inspection-plans", {
-          method: "POST",
-          body: JSON.stringify({
+        changes.inspections.push({
             ...baseRequest,
             inspectionPhase: phase.inspectionPhase,
             alertRuleSet: phase.alertRuleSet,
@@ -7914,11 +8458,14 @@ async function saveInspectionSetup(event) {
             originalProcessCode: state.editingSetup?.processCode || null,
             originalOperationSeq: state.editingSetup?.operationSeq || null,
             originalCharacteristicName: variable.originalCharacteristicName
-          })
         });
       }
     }
 
+    if (changes.inspections.length || changes.removedPhases.length || changes.jobDataFields.length || changes.materialFields.length || changes.inspectionOrders.length) {
+      await api("/setup/part-inspection", { method: "POST", body: JSON.stringify(changes) });
+    }
+    committed = true;
     state.editingSetup = {
       processCode: baseRequest.processCode,
       operationSeq: baseRequest.operationSeq
@@ -7932,7 +8479,9 @@ async function saveInspectionSetup(event) {
     $("inspectionSetupMessage").textContent = `Changes saved for ${baseRequest.partNum}.`;
     $("inspectionSetupMessage").className = "message ok";
   } catch (error) {
-    $("inspectionSetupMessage").textContent = readableError(error);
+    $("inspectionSetupMessage").textContent = committed
+      ? `Changes saved for ${baseRequest.partNum}, but the screen could not refresh. Reload the part to view the saved changes.`
+      : readableError(error);
     $("inspectionSetupMessage").className = "message error";
   } finally {
     state.setupSaving = false;
@@ -8374,6 +8923,17 @@ function optionalNumber(id) {
   return value ? Number(value) : null;
 }
 
+function newRequestId() {
+  if (typeof window.crypto?.randomUUID === "function") return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+  else for (let index = 0; index < bytes.length; index++) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function newClientRecordId() {
   if (window.crypto?.randomUUID) {
     return window.crypto.randomUUID();
@@ -8649,6 +9209,27 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
+function formatInstructionSpecificationNumbers(plan, instruction) {
+  if (plan?.characteristicType !== "Variable") return instruction;
+  const limits = ["lsl", "usl", "nominal"].map(field => ({ value: plan?.[field], text: plan?.[`${field}Text`] }))
+    .filter(limit => typeof limit.text === "string" && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(limit.text.trim()) &&
+      limit.value !== null && limit.value !== undefined && Number(limit.text) === Number(limit.value));
+  return instruction.replace(/(?<![\w.])[+-]?(?:\d+\.\d+|\.\d+)(?!\w|\.\d)/g, token => {
+    const matches = [...new Set(limits.filter(limit => Number(limit.value) === Number(token)).map(limit => limit.text.trim()))];
+    if (matches.length !== 1) return token;
+    return token.startsWith("+") && !matches[0].startsWith("-") ? `+${matches[0]}` : matches[0];
+  });
+}
+
+function formatSpecificationNumber(value, plan = null, field = "") {
+  if (value === null || value === undefined || value === "") return "-";
+  const text = plan?.[`${field}Text`];
+  if (typeof text === "string" && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text.trim()) && Number(text) === Number(value)) {
+    return text.trim();
+  }
+  return formatNumber(value);
+}
+
 function formatMeasurementNumber(value, plan = null) {
   const fixedDecimals = plan ? measurementEntryDecimalPlaces(plan) : null;
   const displayDecimals = Number.isInteger(fixedDecimals) && fixedDecimals > 0
@@ -8768,15 +9349,16 @@ $("partNum").addEventListener("input", () => {
   refreshMachineDropdowns();
   clearSelectedWorkContext();
 });
-$("operationCode").addEventListener("change", clearSelectedWorkContext);
+$("operationCode").addEventListener("change", () => {
+  refreshInspectionPhaseChoices({ preserve: false });
+  clearSelectedWorkContext();
+});
 $("inspectionPhase").addEventListener("change", clearSelectedWorkContext);
 $("resourceId").addEventListener("change", clearSelectedWorkContext);
 $("logoutButton").addEventListener("click", logout);
 $("measurementForm").addEventListener("submit", submitMeasurement);
 $("endInspectionButton").addEventListener("click", endCurrentInspectionFromPage);
-$("machineCounter").addEventListener("input", () => {
-  commitMachineCounterEntry();
-});
+$("machineCounter").addEventListener("input", commitMachineCounterEntry);
 $("machineCounter").addEventListener("change", commitMachineCounterEntry);
 $("machineCounter").addEventListener("blur", commitMachineCounterEntry);
 $("machineCounter").addEventListener("keydown", (event) => {
@@ -8995,6 +9577,7 @@ $("topIssuesJobNum").addEventListener("input", () => {
 });
 $("topIssuesForm").addEventListener("submit", loadTopIssues);
 $("reportForm").addEventListener("submit", runReport);
+initializePasswordCapsLockWarnings();
 initializeDataFilters();
 loadApplicationVersion();
 setStatus($("syncStatus"), navigator.onLine ? "Online" : "Offline", navigator.onLine ? "ok" : "warn");

@@ -54,7 +54,9 @@ public sealed class HistoryExportService(ISpcRepository repository)
         "Timestamp",
         "OperatorUserID",
         "OperatorShift",
-        "InspectionPhase"
+        "InspectionPhase",
+        "SampleIndex",
+        "SampleLabel"
     ];
 
     private static readonly string[] AlertHeaders =
@@ -105,6 +107,7 @@ public sealed class HistoryExportService(ISpcRepository repository)
         "Operation",
         "Machine",
         "Inspection Item / Event",
+        "Sample Position",
         "Result / Value",
         "User",
         "Shift",
@@ -166,6 +169,8 @@ public sealed class HistoryExportService(ISpcRepository repository)
                 ["OperationSeq"] = item.OperationSeq.ToString(),
                 ["ResourceID"] = item.ResourceId,
                 ["CharacteristicName"] = item.CharacteristicName,
+                ["SampleIndex"] = item.SampleIndex?.ToString() ?? "",
+                ["SampleLabel"] = InspectionSamplePositionRules.DisplayLabel(item) ?? "",
                 ["MeasurementValue"] = item.Value.ToString("0.#####"),
                 ["Timestamp"] = item.Timestamp.ToString("O"),
                 ["OperatorUserID"] = item.OperatorUserId,
@@ -518,7 +523,7 @@ public sealed class HistoryExportService(ISpcRepository repository)
         var inspectionNumbers = InspectionSequence.Numbers(repository);
         foreach (var measurement in FilterLedgerMeasurements(request).Where(item => DataReviewFilter.Text(request.CharacteristicName, item.CharacteristicName)))
         {
-            yield return LedgerRow(
+            var row = LedgerRow(
                 measurement.Timestamp,
                 "Inspection",
                 measurement.JobNum,
@@ -532,6 +537,8 @@ public sealed class HistoryExportService(ISpcRepository repository)
                 measurement.OperatorShift,
                 string.IsNullOrWhiteSpace(measurement.WatchReason) ? "" : "Watch",
                 measurement.WatchReason);
+            row["Sample Position"] = InspectionSamplePositionRules.DisplayLabel(measurement) ?? "";
+            yield return row;
         }
 
         foreach (var note in FilterLedgerNotes(request).Where(_ => string.IsNullOrWhiteSpace(request.CharacteristicName)))

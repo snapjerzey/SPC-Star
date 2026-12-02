@@ -1,6 +1,6 @@
 # SPC-Star Operator SOP
 
-Updated October 21, 2026.
+Updated November 24, 2026.
 
 Use this procedure to load a job, record its inspections, correct entry mistakes and report problems.
 
@@ -28,6 +28,8 @@ Complete and submit the required initial inspection before moving to the next ph
 
 Complete the part-specific fields under Job Data. Click Save Job Data and check the confirmation. For Wire Shipment Number, compare the number with the material identification before saving. Job data remains across phases and later sign-ins until changed and saved.
 
+For drilled needles, save NM Job # on Taperpoint parts or Polisher Job # on Cutting Edge parts once for the job. Do not re-enter an unchanged upstream job number for every inspection. The selected inspection job already identifies the Driller job.
+
 1. In Materials, read every material name, part number and description.
 2. At job start, enter each required lot and select Material issue at job start. Click Save Material Lot.
 3. Check that Current lot shows the saved lot for every required row. Required initial lots must be saved before inspection entry begins.
@@ -41,9 +43,13 @@ Enter the current Machine Counter completely. Read the message directly beside i
 
 Enter the complete Box # when required. Use Tab or Enter when finished. These are count/identification fields, not dimensions. Do not change a count to force a different inspection schedule.
 
+For drilled needles, Serial Number / Box Number is the first inspection item after Machine Counter. Enter the complete number for the box being inspected, then press Tab or Enter. Enter it with each inspection; it is not persistent Job Data.
+
+To correct a wrong Machine Counter on your own completed or failed inspection, find its notice in this screen's Job History and click Edit Machine Count. Enter the correct count and a reason, then Save Count. Keep the count in order with other inspections. Measurements and the inspection result do not change.
+
 Use the machine's actual counter, not a count starting at zero for the job. A job can begin at any number. Counts must not go backward. After a tooling changeover, perform the required Setup and Startup before resuming In Process.
 
-Quantity checks stack from the run's starting counter. For example, if the starting counter is 100 and checks are required every 2,000, 4,000 and 8,000 parts: at 2,100 do the 2,000 checks; at 4,100 do the 2,000 and 4,000 checks; at 8,100 do all three groups. Use the frequencies displayed for your part. A late inspection or Coil Change does not move these scheduled points. Follow the separate repeat instructions below after a failure.
+Quantity checks stack from the run's starting counter. For example, if the starting counter is 100 and checks are required every 2,000, 4,000 and 8,000 parts: at 2,100 do the 2,000 checks; at 4,100 do the 2,000 and 4,000 checks; at 8,100 do all three groups. Use the frequencies displayed for your part. Each item's next interval follows its actual saved inspection count; items not measured keep their own due points. Setup, Startup and Coil Change can be performed when needed without waiting for an In Process interval. Follow the separate repeat instructions below after a failure.
 
 ## 5. Read the inspection item
 

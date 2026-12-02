@@ -9,7 +9,7 @@ public sealed class InspectionAndOverrideTests
 {
     [Theory]
     [InlineData(193500, 198000)]
-    [InlineData(193510, 198000)]
+    [InlineData(193510, 198010)]
     public void FailedAt193500CanRepeatImmediatelyAndOnlyPassingRepeatAdvancesSchedule(long repeatCounter, int nextDue)
     {
         var repository = RepositoryWithSecurityAndLimits();
@@ -838,6 +838,27 @@ public sealed class InspectionAndOverrideTests
         Assert.Equal(3, completion.MeasurementIds.Count);
     }
 
+    [Theory]
+    [InlineData(5000,false)] [InlineData(5000,true)]
+    [InlineData(10000,false)] [InlineData(10000,true)]
+    public void DrilledSerialIsRequiredWithEitherFrequencyGroupButHasNoIndependentSchedule(long counter,bool includeSerial)
+    {
+        var r=RepositoryWithSecurityAndLimits();r.JobPhaseCompletions.Clear();
+        var part=r.Parts.Single(p=>p.PartNum=="P100");part.ProductGroup="Ethicon Taperpoint - Drilled";
+        r.InspectionPlans.RemoveAll(p=>r.Characteristics.Single(c=>c.Id==p.CharacteristicId).Name=="Weight");
+        foreach(var p in r.InspectionPlans){var c=r.Characteristics.Single(c=>c.Id==p.CharacteristicId);p.Frequency=new(){Type=FrequencyType.Quantity,Value=10000,Unit=FrequencyUnit.Pieces,FirstDueValue=c.Name=="Diameter"?5000:10000};}
+        var serial=new Characteristic{OperationId=r.Operations.Single().Id,Name="Serial Number / Box Number",Type=CharacteristicType.Variable,UnitOfMeasure=""};r.Characteristics.Add(serial);
+        r.InspectionPlans.Add(new(){CharacteristicId=serial.Id,InspectionPhase="In Process",SampleSize=1,DisplayOrder=11,AlertRuleSet="GlobalDefault",Frequency=new(){Type=FrequencyType.Event,Value=1,Unit=FrequencyUnit.StartOfJob}});
+        if(counter==10000){var previous=SavedMeasurement("Diameter",10,1);r.Measurements.Add(previous);var completion=new JobPhaseCompletion{JobNum="J100",PartNum="P100",ProcessCode="MOLD",OperationSeq=10,ResourceId="PRESS1",InspectionPhase="In Process",CompletedByUserId="operator1",CompletedAt=previous.Timestamp,MachineCounter=5000};completion.MeasurementIds.Add(previous.Id);r.JobPhaseCompletions.Add(completion);}
+        r.Measurements.Add(SavedMeasurement(counter==5000?"Diameter":"Length",counter==5000?10:42,10));
+        if(includeSerial)r.Measurements.Add(SavedMeasurement(serial.Name,123456,11));
+        var current=r.Measurements.Where(m=>m.Timestamp>=SavedMeasurement("Diameter",10,10).Timestamp).ToArray();
+        foreach(var m in current)m.ClientRecordId=Guid.NewGuid().ToString();
+        var result=new InspectionMeasurementService(r,new WesternElectricRuleService()).CompleteInspection(CompletionRequest(counter) with {MeasurementClientRecordIds=current.Select(m=>m.ClientRecordId!).ToArray()});
+        Assert.Equal(includeSerial,result.Succeeded);
+        if(includeSerial){var latest=r.JobPhaseCompletions.OrderBy(c=>c.CompletedAt).Last();Assert.Equal(2,latest.MeasurementIds.Count);Assert.Contains(r.Measurements.Single(m=>m.CharacteristicName==serial.Name).Id,latest.MeasurementIds);}
+    }
+
     [Fact]
     public void CompleteInspection_DoesNotCountOtherPhasePlansAsInProcessRequirements()
     {
@@ -1094,6 +1115,25 @@ public sealed class InspectionAndOverrideTests
 
         Assert.True(result.Succeeded);
         Assert.Empty(repository.Alerts);
+        Assert.Empty(repository.FailedInspections);
+        Assert.Empty(repository.AlertOverrides);
+    }
+
+    [Theory]
+    [InlineData("operator1", "operator1", "operator1", true)]
+    [InlineData("qa1", "qa1", "qa1", true)]
+    [InlineData(null, "operator1", "operator1", false)]
+    [InlineData("operator1", "operator1", "someone-else", false)]
+    [InlineData("qa1", "qa1", "operator1", false)]
+    [InlineData("operator1", "qa1", "qa1", false)]
+    public void PasswordFreeUserErrorRequiresTheAuthenticatedOwner(string? actor, string requestedUser, string owner, bool expected)
+    {
+        var repository = RepositoryWithSecurityAndLimits();
+        var alert = AddAlert(repository); alert.OperatorUserId = owner;
+        var result = OverrideService(repository).Override(new AlertOverrideRequest(alert.Id, requestedUser, "", "", "", null,
+            DateTimeOffset.UtcNow, CauseCategory: "User Error"), authenticatedUserName: actor);
+        Assert.Equal(expected, result.Succeeded);
+        Assert.Equal(expected ? 0 : 1, repository.Alerts.Count);
         Assert.Empty(repository.FailedInspections);
         Assert.Empty(repository.AlertOverrides);
     }

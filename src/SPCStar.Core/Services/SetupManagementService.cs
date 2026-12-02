@@ -36,7 +36,7 @@ public sealed record UpsertInspectionSetupRequest(
     int OperationSeq,
     string CharacteristicName,
     CharacteristicType CharacteristicType,
-    decimal? Nominal,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] decimal? Nominal,
     [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] decimal? Lsl,
     [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] decimal? Usl,
     decimal? Lcl,
@@ -198,7 +198,7 @@ public sealed class SetupManagementService(ISpcRepository repository)
         if (options.ZoneDistance < 0 || (options.ZoneMode == "Distance" && options.ZoneDistance == 0)) errors.Add("Warning distance must be greater than zero in distance mode.");
         if (options.RepeatedWindow < 2 || options.RepeatedWindow > 25 || options.RepeatedCount < 1 || options.RepeatedCount > options.RepeatedWindow)
             errors.Add("Repeated near-limit results require 1 to N qualifying inspections in a window of 2 to 25.");
-        if (options.RecoveryInspections < 1 || options.RecoveryInspections > 25) errors.Add("Recovery requires 1 to 25 completed normal inspections.");
+        if (options.RecoveryInspections < 1 || options.RecoveryInspections > 25) errors.Add("Recovery requires 1 to 25 consecutive normal samples.");
         if (options.Combination is not ("Any" or "All")) errors.Add("Choose any or all enabled warning conditions.");
 
         if (rule.SigmaThreshold <= 0 || rule.SigmaThreshold > 6)
@@ -608,6 +608,10 @@ public sealed class SetupManagementService(ISpcRepository repository)
             return ServiceResult<InspectionPlanSetupDto>.Fail(errors);
         }
 
+        if (HasInspectionOperationCollision(request))
+            return ServiceResult<InspectionPlanSetupDto>.Fail("An operation with this name and sequence already exists on this part.");
+
+
         var part = repository.Parts.FirstOrDefault(item => item.PartNum.Equals(request.PartNum.Trim(), StringComparison.OrdinalIgnoreCase));
         if (part is null)
         {
@@ -634,25 +638,28 @@ public sealed class SetupManagementService(ISpcRepository repository)
             : request.OriginalProcessCode.Trim();
         var originalOperationSeq = request.OriginalOperationSeq.GetValueOrDefault(request.OperationSeq);
 
-        var process = repository.Processes.FirstOrDefault(item => item.ProcessCode.Equals(originalProcessCode, StringComparison.OrdinalIgnoreCase))
-            ?? repository.Processes.FirstOrDefault(item => item.ProcessCode.Equals(request.ProcessCode.Trim(), StringComparison.OrdinalIgnoreCase));
+        var originalProcess = repository.Processes.FirstOrDefault(item => item.ProcessCode.Equals(originalProcessCode, StringComparison.OrdinalIgnoreCase));
+        var destinationProcess = repository.Processes.FirstOrDefault(item => item.ProcessCode.Equals(request.ProcessCode.Trim(), StringComparison.OrdinalIgnoreCase));
+        var operation = repository.Operations.FirstOrDefault(item => item.PartId == part.Id &&
+            item.ProcessId == originalProcess?.Id && item.OperationSeq == originalOperationSeq)
+            ?? repository.Operations.FirstOrDefault(item => item.PartId == part.Id &&
+                item.ProcessId == destinationProcess?.Id && item.OperationSeq == request.OperationSeq);
+        var process = destinationProcess ?? originalProcess;
+        // Process records can be shared. Detach only this operation when its name changes.
+        if (destinationProcess is null && originalProcess is not null && repository.Operations.Any(item =>
+            item.ProcessId == originalProcess.Id && item.Id != operation?.Id))
+            process = null;
         if (process is null)
         {
             process = new ManufacturingProcess { ProcessCode = request.ProcessCode.Trim(), Description = request.ProcessDescription.Trim() };
             repository.Processes.Add(process);
         }
-        else
+        else if (!repository.Operations.Any(item => item.ProcessId == process.Id && item.Id != operation?.Id))
         {
-            var oldProcessCode = process.ProcessCode;
             process.Description = request.ProcessDescription.Trim();
             process.ProcessCode = request.ProcessCode.Trim();
-            RenameControlLimitProcess(request, oldProcessCode, originalOperationSeq);
         }
-
-        var operation = repository.Operations.FirstOrDefault(item =>
-            item.PartId == part.Id &&
-            item.ProcessId == process.Id &&
-            item.OperationSeq == originalOperationSeq);
+        RenameControlLimitProcess(request, originalProcessCode, originalOperationSeq);
         if (operation is null)
         {
             operation = new Operation { PartId = part.Id, ProcessId = process.Id, OperationSeq = request.OperationSeq };
@@ -660,6 +667,7 @@ public sealed class SetupManagementService(ISpcRepository repository)
         }
         else
         {
+            operation.ProcessId = process.Id;
             operation.OperationSeq = request.OperationSeq;
         }
 
@@ -694,6 +702,9 @@ public sealed class SetupManagementService(ISpcRepository repository)
             characteristic.InspectionMethod = CleanOptional(request.InspectionMethod);
             RenameControlLimitCharacteristic(request, oldCharacteristicName);
         }
+
+        if (request.PartNum.Trim() == "61033" && characteristic.Name.Equals("Semi Shears to Spring Top", StringComparison.OrdinalIgnoreCase))
+            characteristic.SampleLayout = "LowerUpper";
 
         var spec = repository.SpecLimits.FirstOrDefault(item => item.CharacteristicId == characteristic.Id);
         if (request.CharacteristicType == CharacteristicType.Variable && request.Lsl.HasValue && request.Usl.HasValue)
@@ -770,6 +781,21 @@ public sealed class SetupManagementService(ISpcRepository repository)
             item.CharacteristicName.Equals(request.CharacteristicName, StringComparison.OrdinalIgnoreCase)));
     }
 
+    private bool HasInspectionOperationCollision(UpsertInspectionSetupRequest request)
+    {
+        var part = repository.Parts.FirstOrDefault(item => item.PartNum.Equals(request.PartNum.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (part is null) return false;
+        var oldCode = string.IsNullOrWhiteSpace(request.OriginalProcessCode) ? request.ProcessCode.Trim() : request.OriginalProcessCode.Trim();
+        var oldSequence = request.OriginalOperationSeq.GetValueOrDefault(request.OperationSeq);
+        var operations = (from operation in repository.Operations
+                          join process in repository.Processes on operation.ProcessId equals process.Id
+                          where operation.PartId == part.Id
+                          select new { Operation = operation, process.ProcessCode }).ToArray();
+        var original = operations.FirstOrDefault(item => item.ProcessCode.Equals(oldCode, StringComparison.OrdinalIgnoreCase) && item.Operation.OperationSeq == oldSequence);
+        return original is not null && operations.Any(item => item.Operation.Id != original.Operation.Id &&
+            item.ProcessCode.Equals(request.ProcessCode.Trim(), StringComparison.OrdinalIgnoreCase) && item.Operation.OperationSeq == request.OperationSeq);
+    }
+
     public ServiceResult DeleteInspectionSetupPhase(DeleteInspectionSetupPhaseRequest request)
     {
         var errors = new List<string>();
@@ -793,6 +819,17 @@ public sealed class SetupManagementService(ISpcRepository repository)
             ? request.ProcessCode.Trim()
             : request.OriginalProcessCode.Trim();
         var operationSeq = request.OriginalOperationSeq.GetValueOrDefault(request.OperationSeq);
+        var originalOperationExists = (from part in repository.Parts
+            join operation in repository.Operations on part.Id equals operation.PartId
+            join process in repository.Processes on operation.ProcessId equals process.Id
+            where part.PartNum.Equals(request.PartNum.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                process.ProcessCode.Equals(processCode, StringComparison.OrdinalIgnoreCase) && operation.OperationSeq == operationSeq
+            select operation).Any();
+        if (!originalOperationExists)
+        {
+            processCode = request.ProcessCode.Trim();
+            operationSeq = request.OperationSeq;
+        }
         var characteristicName = string.IsNullOrWhiteSpace(request.OriginalCharacteristicName)
             ? request.CharacteristicName.Trim()
             : request.OriginalCharacteristicName.Trim();

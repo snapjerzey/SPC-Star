@@ -1,6 +1,6 @@
 # SPC-Star SOP de QA
 
-Actualizado el 24 de noviembre de 2026.
+Actualizado el 4 de diciembre de 2026.
 
 ## 1. Entrar y navegar
 
@@ -14,11 +14,11 @@ Admin ofrece Notes y Change History para QA. QA - Read only puede consultar y ex
 
 ## 2. Revisar con el operador
 
-Confirme Job Number, Machine, Part Number, Operation e Inspection Phase; pulse Load. Complete la inspección inicial antes de avanzar de fase. No use otra operación/fase para evitar un bloqueo.
+Confirme Job Number, Machine, Part Number, Operation e Inspection Phase; pulse Load Inspection. Un trabajo existente conserva su pieza asignada. Cambiar Operation borra la fase; seleccione una fase aplicable. Complete la inspección inicial antes de avanzar. No use otra operación/fase para evitar un bloqueo.
 
 Compruebe confirmaciones de Save Job Data y Save Material Lot. Registre lotes iniciales con Material issue at job start y reemplazos con Material change. Datos y lotes permanecen entre fases/sesiones hasta cambiarlos y guardarlos. Distinga filas por nombre además del número, especialmente lotes internos/de proveedor. Revise Current lot después.
 
-Machine Counter controla los mensajes por cantidad. Box # se escribe completo. Siga orden y posiciones de muestra. La precisión guardada de LSL/USL determina decimales esperados; el avance espera un segundo para más dígitos. Tab/Enter termina la entrada. Los indicadores deben transmitir el valor completo sin prefijo añadido.
+Machine Counter controla los mensajes por cantidad. Introduzca Box # o Tote # completo como número entero en cada inspección aplicable; no se conserva de la anterior. Siga orden y posiciones de muestra. La precisión de LSL/USL determina decimales esperados; el avance espera un segundo para más dígitos. Tab/Enter termina la entrada. Los indicadores deben transmitir el valor completo sin prefijo añadido.
 
 En agujas perforadas, Serial Number / Box Number es el primer elemento de registro después de Machine Counter y se introduce en cada inspección. NM Job # para Taperpoint y Polisher Job # para Cutting Edge se guardan una vez en Job Data y permanecen hasta cambiarlos. No hay una entrada Driller Job separada. Hole Dia. comienza vacío para recibir la lectura del dispositivo.
 
@@ -26,18 +26,18 @@ El operador puede corregir Machine Counter en avisos de sus propias inspecciones
 
 Use el contador real de la máquina; puede comenzar en cualquier número y no debe retroceder. Setup y Startup requeridos establecen la corrida actual después de cambiar herramental. Los controles se acumulan desde ese inicio: con inicio en 100, los de 2,000 vencen en 2,100; en 4,100 se incluyen los de 2,000 y 4,000; en 8,100 los de 2,000, 4,000 y 8,000. Use las frecuencias configuradas para la pieza. El intervalo siguiente de cada elemento medido usa el conteo real guardado; los no medidos mantienen su vencimiento. Setup, Startup y Coil Change pueden realizarse sin esperar a que venza In Process.
 
-Los atributos usan un Accept/Reject por lote sin reducir la muestra física. Removal calculado usa Raw menos Polished correspondientes. Hole Diameter por pasador guarda su diámetro según bloque asignado. Nunca cambie un requisito para aceptar una lectura incorrecta.
+Los atributos usan Accept/Reject en cada campo Result, por separado para cada sección configurada, sin reducir la muestra física. Removal calculado usa Raw menos Polished correspondientes. Hole Diameter por pasador guarda su diámetro según bloque asignado. Nunca cambie un requisito para aceptar una lectura incorrecta.
 
 Al inspeccionar, complete los campos, pulse Submit Inspection y compruebe confirmación y Job History. La numeración continúa por trabajo, operación y fase entre sesiones. Lecturas en pantalla o solicitudes pendientes no prueban envío.
 
 ## 3. Corregir User Error o terminar una falla
 
 1. Lea el mensaje y confirme medición o atributo fallido.
-2. El operador libera su propio error seleccionando User Error e introduciendo sus credenciales en Clear Lock. No necesita acceso Line Tech. Line Tech o QA puede ayudar con el error de otro usuario. Corrija inmediatamente y continúe la misma inspección. No requiere causa/acción ni cuenta como falla o liberación separada.
+2. El operador libera su propio error seleccionando User Error y pulsando Clear Lock. Se usa su sesión; no necesita otra contraseña ni acceso Line Tech. Line Tech o QA puede ayudar con el error de otro usuario usando credenciales autorizadas. Corrija inmediatamente y continúe la misma inspección. No requiere causa/acción ni cuenta como falla o liberación separada.
 3. Para falla real, el Line Tech selecciona Machine, Tooling o Material, completa Cause details y Action taken y aprueba con sus credenciales antes de End Failed Inspection. QA también puede aprobar. Un operador solo puede hacerlo con acceso Line Tech aprobado por su supervisor y asignado a su cuenta. No permiten Clear Lock.
 4. Compruebe registro rojo, lecturas/motivo conservados e inspección vacía del mismo trabajo/operación/fase.
 
-End Inspection abre el formulario sin bloqueo activo; no cancela borradores. Siga el procedimiento separado de producto no conforme; el programa no autoriza liberar producto. Refresh Lock Status consulta al servidor; Reset Unlock Form borra el formulario, no el bloqueo. Investigue cualquier rechazo.
+End Inspection abre el formulario sin bloqueo activo; no cancela borradores. El registro indica que el operador terminó la inspección y el motivo indicado; las lecturas parciales no se presentan como causa de falla. Siga el procedimiento separado de producto no conforme; el programa no autoriza liberar producto. Refresh Lock Status consulta al servidor; Reset Unlock Form borra el formulario, no el bloqueo. Investigue cualquier rechazo.
 
 Una inspección fallida queda pendiente para repetir inmediatamente al resolver el problema. Use el Machine Counter actual aunque no cambió; no espere el próximo conteo. Una repetición aprobada restablece el calendario normal. Los elementos ajenos a la falla mantienen sus propias frecuencias.
 
@@ -47,9 +47,9 @@ Una inspección fallida queda pendiente para repetir inmediatamente al resolver 
 2. Revise Part number, Part description, Product group y Operation. Mantenga Blank Code/Hole Size cuando correspondan. Productos terminados, blancos y materiales requieren sus descripciones correctas.
 3. Use Job Data Fields para información persistente requerida. Mantenga nombres, requisitos e instrucciones del operador para esa pieza.
 4. En Materials, mantenga etiqueta, número, descripción y Required por entrada. Separe materiales e identidades de lote; no combine números distintos en una fila.
-5. En Inspection Items, mantenga nombre, tipo Variable/Attribute, Requirement / context, Tool y Unit. Conserve instrucciones de origen. Configure fases, muestras físicas, posiciones, orden y frecuencia reales de esa operación.
-6. Copie LSL/USL de la hoja vigente aprobada y requisitos confirmados, con ceros finales. Deje vacíos targets o límites ausentes. No calcule puntos medios ni copie especificaciones a LCL/UCL. Solo use límites de control presentes en origen.
-7. Seleccione regla de deriva, pulse Save Part Inspection, lea confirmación, recargue y verifique la pantalla del operador.
+5. En Inspection Items mantenga nombre, tipo, Requirement / context, método/herramienta y unidad. En Sampling seleccione Standard, Front / Back o Upper / Lower y Measurements / sample. Configure Samples / section, frecuencia y orden por fase requerida. Compare cantidades físicas y lecturas totales con la fuente.
+6. Copie LSL/USL de la hoja aprobada vigente y requisitos confirmados, con ceros finales. Deje vacíos targets o límites ausentes. No calcule puntos medios. La configuración de variables no ofrece LCL/UCL ni selector de regla individual; la regla global se mantiene en Setup > Rules.
+7. Pulse Save Part Inspection, lea confirmación, recargue y verifique la pantalla del operador. Confirme identificadores en cada fase que los requiera.
 
 Verifique cambios contra la fuente vigente aprobada, no una exportación o respaldo antiguo. Export Parts & Inspections genera una copia; QA no importa configuración.
 
@@ -67,7 +67,7 @@ En Machines, seleccione registro o New Machine. Revise Machine ID, Description y
 
 ## 6. Seleccionar regla de deriva
 
-En Setup > Rules, seleccione Global default rule set y Save Global Rule. Los elementos Use Global Default heredan; una selección explícita la reemplaza. Revise Details antes de elegir. Un cambio global puede afectar muchas piezas.
+En Setup > Rules seleccione Global default rule set y Save Global Rule. La configuración actual usa esta regla global en todas las variables. Revise Details antes de elegir. Un cambio global puede afectar muchas piezas; la configuración de variables no ofrece otro selector de regla.
 
 Spec Limit Only evalúa especificaciones sin patrones de deriva. No Automatic Rule desactiva controles automáticos de variables medidas y no debe seleccionarse sin revisión; atributos rechazados todavía bloquean. Otras familias usan sus patrones/requisitos mostrados. No invente límites de control para una regla.
 

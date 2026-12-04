@@ -1,6 +1,6 @@
 # SPC-Star Line Tech SOP
 
-Updated November 24, 2026.
+Updated December 4, 2026.
 
 ## 1. Sign in and identify the work
 
@@ -11,7 +11,7 @@ Use the Operator SOP for the complete entry procedure. Line techs may inspect, m
 ## 2. Check the job before supporting production
 
 1. Confirm Job Number, Machine, Part Number, Operation and Inspection Phase against the assigned work.
-2. Click Load and check the context above Inspection Items. Different operations have separate requirements.
+2. Select an applicable phase and click Load Inspection. Changing operation clears the phase selection rather than choosing Setup. Check the context above Inspection Items; an existing job keeps its assigned part.
 3. Confirm the required initial inspection is submitted before advancing phases. Read a phase-block message rather than bypassing it.
 4. Ask QA to review earlier saved inspections or failure records when those records are needed for troubleshooting.
 
@@ -23,13 +23,13 @@ Check required job data and Save Job Data confirmation. Verify Wire Shipment Num
 
 Drilled Taperpoint parts retain NM Job #; drilled Cutting Edge parts retain Polisher Job #. Save the upstream job number once and update it only when it changes. The selected job identifies the Driller job.
 
-Review every material field and Current lot. Required initial lots must be saved with Material issue at job start before entry begins. For a replacement, select Material change, enter the new lot in the correct row and Save Material Lot. Check the displayed Current lot afterward.
+Review every material field and Current lot. Material part numbers cannot be edited on inspection forms. Required initial lots must be saved with Material issue at job start before entry begins. For a replacement, select Material change, enter the new lot in the correct row and Save Material Lot. Check the displayed Current lot afterward.
 
 Separate rows represent separate inputs or lot identities even if part numbers match. Do not combine supplier/internal lots or assume one row covers another. Ask QA to correct a wrong saved lot; do not invent another material issue to hide the mistake.
 
 ## 4. Support measurement entry
 
-Check Machine Counter and the adjacent due message. Items can have different frequencies. Tab/Enter follows the displayed order. Enter a complete Box # where required; do not alter counters to force due inspections.
+Check Machine Counter and the adjacent due message. Items can have different frequencies. Tab/Enter follows the displayed order. Enter a complete whole-number Box # or Tote # with every applicable inspection; identifiers do not carry forward. Do not alter counters to force due inspections.
 
 For drilled needles, Serial Number / Box Number is the first inspection item after Machine Counter, not a Job Data field. Enter the complete box number with each inspection. Operators can use Edit Machine Count on their own completed/failed notice in this screen's Job History, enter the corrected count and reason, then Save Count. This changes only the count and records the correction.
 
@@ -37,7 +37,7 @@ Use the machine's actual counter. It may start at any number and must not go bac
 
 Follow item order, tool, units, limits and sample/location labels. Enter the actual measurement including trailing zeros. Automatic advance waits one second after the expected decimals; another digit restarts the pause. Tab/Enter completes the entry when needed. Box # is not limited to a fixed digit count and is completed with Tab/Enter.
 
-Attributes use one Accept/Reject lot choice, but the operator still checks the required sample quantity. Any sample failing requires Reject.
+Attributes use Accept/Reject in each displayed Result field, with independent results for Front/Back or Upper/Lower sections. The operator still checks the required physical sample quantity; any failing piece requires Reject for its section.
 
 For indicators, select the field before transmission and verify the full reading without an added prefix. Connect Gauge is for a configured serial gauge; select the assigned device and check status. Ask QA to check the machine profile if output is wrong. Do not guess baud rates or reduce precision to make entry work.
 
@@ -51,7 +51,7 @@ Red identifies a failed reading or rejected attribute. The lock message identifi
 
 ## 6. Clear only an entry mistake
 
-1. For their own mistaken entry, the operator selects User Error, enters their own credentials and clicks Clear Lock. Line Tech access is not required for their own entry correction.
+1. For their own mistaken entry, the operator selects User Error and clicks Clear Lock. Their signed-in session identifies them; no additional password or Line Tech access is required for their own entry correction.
 2. Assist if the operator needs help confirming the actual reading. An authorized Line Tech or QA may clear another user's mistaken entry using their own credentials.
 3. Cause details and Action taken are not required for User Error.
 4. Have the operator correct immediately, check the new status and continue the same inspection.

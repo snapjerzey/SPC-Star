@@ -217,6 +217,23 @@ public sealed class InspectionAndOverrideTests
     }
 
     [Fact]
+    public void ManualEnd_StoresReasonInsteadOfPartialReadingNamesAndKeepsReadingsLinked()
+    {
+        var repository = RepositoryWithSecurityAndLimits();
+        var service = new InspectionMeasurementService(repository, new WesternElectricRuleService());
+        var measurement = service.EnterMeasurement(Entry(5m) with { ClientRecordId = "manual-sample", DeviceId = "browser-dev" });
+        Assert.True(measurement.Succeeded, string.Join("; ", measurement.Errors));
+        var failed = service.FailInspection(new("J100", "P100", "MOLD", 10, "PRESS1", "In Process", "operator1", 123,
+            ["manual-sample"], Reason: "Stopped for fixture replacement", CauseCategory: "Tooling",
+            CauseText: "Stopped for fixture replacement", SolutionText: "Replace fixture before restarting"));
+        Assert.True(failed.Succeeded, string.Join("; ", failed.Errors));
+        Assert.Null(failed.Value!.AlertId);
+        Assert.Equal("Operator ended the inspection. Reason: Stopped for fixture replacement", failed.Value.FailureDetail);
+        Assert.Contains(measurement.Value!.Id, failed.Value.MeasurementIds);
+        Assert.Equal(5m, repository.Measurements.Single().Value);
+    }
+
+    [Fact]
     public void FailInspection_StoresCauseDetailsAndFailureDetail()
     {
         var repository = RepositoryWithSecurityAndLimits();

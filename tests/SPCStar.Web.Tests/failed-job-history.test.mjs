@@ -37,6 +37,23 @@ test('A job with only lock audit records has no displayed inspection history', (
   assert.equal(list.textContent, 'No history for this job yet.');
 });
 
+test('manual End Inspection shows the operator reason, not partial reading names or values', () => {
+  const context = fixture();
+  const entry = {entryType:'InspectionFailed',manuallyEnded:true,inspectionPhase:'Setup',failureNumber:2,
+    detail:'Raw A: 0.029; R Dim: 0.0289',causeText:'Stopped to replace fixture',solutionText:'Fixture replaced',
+    reason:'Old action text',measurementIds:['reading-1']};
+  const text = context.failedInspectionHistoryText(entry);
+  assert.match(text,/ended by operator\. Reason: Stopped to replace fixture/);
+  assert.match(text,/Signed off by Operator/);
+  assert.doesNotMatch(text,/Raw A|R Dim|0\.029|0\.0289|Failed:|Old action text/);
+  assert.equal(context.historyEntryTitle(entry),'Setup inspection 2 ended by operator');
+});
+
+test('manual End Inspection description treats the entered reason as text', () => {
+  const text = fixture().failedInspectionHistoryText({manuallyEnded:true,causeText:'Fixture <worn> & damaged'});
+  assert.match(text,/Reason: Fixture <worn> & damaged/);
+});
+
 test('Ledger omits standalone lockouts but retains the actual failed inspection', () => {
   const rendered = [];
   const container = {};
@@ -66,7 +83,7 @@ test('Ledger failed inspection remains red and includes the recorded failure rea
     inspectionCompletionMaterials:()=>[], inspectionCompletionMetadata:()=>[],
     failedInspectionHistoryText: entry=>`Failed: ${entry.detail}. Cause: ${entry.causeText}. Action: ${entry.solutionText}.`,
     formatDateTime:String, escapeHtml:String, historyEntryTitle:()=> 'In Process inspection 6 failed',
-    historyEntryUser:()=> 'Operator'
+    historyEntryUser:()=> 'Operator', operationDisplayForLedgerItem:()=> 'Needlemaking 10'
   });
   const start = source.indexOf('function renderReviewHistoryEvent(');
   vm.runInContext(source.slice(start, source.indexOf('\nfunction ', start + 1)), context);

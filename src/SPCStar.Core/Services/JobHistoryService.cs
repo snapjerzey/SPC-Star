@@ -53,7 +53,8 @@ public sealed record JobHistoryEntryDto(
     IReadOnlyList<JobHistoryJobDataDto>? JobDataEntries = null,
     string? MaterialName = null,
     string? MaterialDescription = null,
-    IReadOnlyList<JobNoteReplyDto>? NoteReplies = null);
+    IReadOnlyList<JobNoteReplyDto>? NoteReplies = null,
+    bool ManuallyEnded = false);
 
 public sealed class JobHistoryService(ISpcRepository repository)
 {
@@ -169,7 +170,8 @@ public sealed class JobHistoryService(ISpcRepository repository)
                 OperationSeq: failure.OperationSeq,
                 FailureNumber: inspectionNumbers[failure.Id],
                 MeasurementIds: [.. failure.MeasurementIds],
-                MachineCounter: failure.MachineCounter));
+                MachineCounter: failure.MachineCounter,
+                ManuallyEnded: FailedInspectionDescription.IsManualEnd(failure)));
 
         var edits = repository.MeasurementEditAudits
             .Where(edit => edit.JobNum.Equals(normalizedJob, StringComparison.OrdinalIgnoreCase))
@@ -221,6 +223,7 @@ public sealed class JobHistoryService(ISpcRepository repository)
 
     private string FailureLockDetail(FailedInspection failure)
     {
+        if (FailedInspectionDescription.IsManualEnd(failure)) return FailedInspectionDescription.ManualEnd(failure);
         var alert = repository.Alerts.FirstOrDefault(item => item.Id == failure.AlertId);
         return alert is null ? failure.FailureDetail : $"{alert.CharacteristicName}: {alert.Detail}";
     }

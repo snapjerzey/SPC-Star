@@ -1,6 +1,6 @@
 # SPC-Star SOP del operador
 
-Actualizado el 24 de noviembre de 2026.
+Actualizado el 4 de diciembre de 2026.
 
 Use este procedimiento para cargar un trabajo, registrar inspecciones, corregir errores de entrada e informar problemas.
 
@@ -17,9 +17,9 @@ Para cambiar la contraseña, seleccione Change password en la pantalla inicial. 
 ## 2. Seleccionar y cargar la inspección correcta
 
 1. En Inspect, introduzca Job Number y seleccione la Machine que utiliza.
-2. Introduzca o escanee Part Number. Las sugerencias de pieza y trabajo muestran registros relacionados. Si no aparece el trabajo esperado, confirme el número con el técnico; no elija otro trabajo.
-3. Seleccione la Operation del trabajo realizado. Una operación distinta, como Test Polish, tiene sus propias inspecciones.
-4. Seleccione Inspection Phase y pulse Load.
+2. Introduzca o escanee Part Number. Un trabajo existente conserva su pieza asignada; no cambie la pieza para reutilizar el trabajo. Si no aparece el trabajo esperado, confirme el número con el técnico.
+3. Seleccione la Operation del trabajo realizado. Al cambiar de operación se borra la selección de fase. Una operación distinta, como Test Polish, tiene sus propias inspecciones.
+4. Seleccione Inspection Phase y pulse Load Inspection. Solo se ofrecen fases aplicables; Setup no se selecciona automáticamente.
 5. Verifique trabajo, máquina, pieza, operación y fase sobre Inspection Items antes de registrar resultados.
 
 Complete y envíe la inspección inicial requerida antes de pasar a la siguiente fase. Si SPC-Star bloquea una fase, lea el mensaje y termine la inspección pendiente. Setup, Startup, In Process, Coil Change, Spool y End of Spool no son intercambiables. No todas las operaciones usan todas las fases. No seleccione una fase ajena para evitar el bloqueo.
@@ -30,7 +30,7 @@ Complete los campos específicos en Job Data. Pulse Save Job Data y compruebe la
 
 Para agujas perforadas, guarde NM Job # para piezas Taperpoint o Polisher Job # para piezas Cutting Edge una vez por trabajo. No vuelva a introducir un número sin cambios en cada inspección. El trabajo seleccionado ya identifica el trabajo de perforado.
 
-1. En Materials, lea el nombre, número de pieza y descripción de cada fila.
+1. En Materials, lea el nombre, número de pieza y descripción de cada fila. El número de material no se puede editar en el formulario de inspección.
 2. Al comenzar el trabajo, introduzca cada lote requerido y seleccione Material issue at job start. Pulse Save Material Lot.
 3. Compruebe Current lot en todas las filas requeridas. Los lotes iniciales deben estar guardados antes de comenzar la inspección.
 4. Cuando cambie el material, introduzca el nuevo lote en su fila, seleccione Material change y pulse Save Material Lot. Revise Current lot nuevamente.
@@ -41,7 +41,7 @@ Cada fila requiere su propio dato, incluso los campos de lote interno y de prove
 
 Introduzca el Machine Counter completo. Lea el mensaje inmediatamente a su lado: indica si corresponde inspeccionar o el próximo conteo requerido. Tab o Enter continúa según el orden mostrado. Distintos elementos pueden tener frecuencias diferentes; siga sus mensajes.
 
-Introduzca el Box # completo cuando corresponda. Use Tab o Enter al terminar. Son campos de conteo/identificación, no dimensiones. No cambie un conteo para forzar otro calendario de inspección.
+Introduzca Box # o Tote # completo como número entero en cada inspección aplicable. Use Tab o Enter al terminar. Son identificadores, no dimensiones, y no se conservan de la inspección anterior. No cambie un conteo para forzar otro calendario de inspección.
 
 Para agujas perforadas, Serial Number / Box Number es el primer elemento después de Machine Counter. Introduzca el número completo de la caja inspeccionada y pulse Tab o Enter. Se introduce con cada inspección; no es un dato persistente de Job Data.
 
@@ -64,7 +64,7 @@ Si un requisito, límite, muestra o fase parece incorrecto, deténgase y consult
 1. Mida con la herramienta indicada e introduzca el valor real, incluidos decimales y ceros finales.
 2. Si hay un prefijo decimal, complete esa lectura sin agregar otro prefijo. Los campos alimentados por dispositivo deben recibir la lectura completa sin un prefijo adicional.
 3. Una dimensión avanza después de los decimales esperados y una pausa de un segundo. Otro dígito reinicia la pausa. Tab o Enter termina la entrada cuando sea necesario, incluso con menos dígitos. Revise el valor antes de continuar.
-4. Para atributos, inspeccione la cantidad requerida y seleccione un Accept o Reject para el lote. Si falla cualquier pieza revisada, seleccione Reject. La selección avanza al siguiente campo.
+4. Para atributos, inspeccione la cantidad requerida y seleccione Accept o Reject en cada campo Result. Si aparecen Front/Back o Upper/Lower, registre un resultado por sección. Una pieza fallida requiere Reject en su sección.
 5. Complete cada muestra y posición requerida. No copie lecturas a otras muestras salvo que sean sus resultados reales.
 
 Para un indicador conectado como teclado, seleccione la muestra y transmita la lectura. Si aparece Connect Gauge para un medidor serial configurado, púlselo, elija el dispositivo asignado y compruebe su estado. Use Disconnect al terminar. Si el dato aparece en otro campo o unido a un prefijo, deténgase y pida ayuda; no cambie la configuración del dispositivo.
@@ -80,7 +80,7 @@ Rojo significa lectura fallida o atributo rechazado. Una corrección se evalúa 
 ## 8. Corregir un error de entrada bloqueado
 
 1. Lea el mensaje para identificar elemento y valor fallido.
-2. Para un error de entrada propio, no una pieza realmente mala, seleccione User Error usted mismo. Introduzca su usuario y contraseña y pulse Clear Lock. No necesita acceso Line Tech para corregir su propio error.
+2. Para un error de entrada propio, no una pieza realmente mala, seleccione User Error y pulse Clear Lock. Su sesión identifica al usuario; no necesita otra contraseña ni acceso Line Tech para corregir su propia entrada.
 3. Corrija la lectura inmediatamente y continúe la misma inspección. User Error no cuenta como inspección fallida.
 
 No use User Error para aceptar producto realmente fuera de especificación. Si el bloqueo permanece o no puede corregir, lea el mensaje y consulte al técnico o QA. No siga intentando enviar contra un bloqueo activo.
@@ -103,7 +103,7 @@ Si realmente falló pero no hay bloqueo abierto, End Inspection rojo abre el mis
 1. Revise Machine Counter, Box # cuando corresponda, datos/lotes guardados y todas las muestras.
 2. Pulse Submit Inspection una vez y espere la confirmación de éxito.
 3. Lea el mensaje de envío. Si muestra un error o no confirma éxito, deténgase y avise al técnico o QA.
-4. Comience la siguiente solamente después de recibir confirmación de éxito.
+4. Después del éxito, la pantalla regresa al inicio para una inspección nueva. Si se rechaza el envío, lea el error y complete o corrija los campos indicados antes de intentar nuevamente.
 
 La numeración continúa para el mismo trabajo, operación y fase al volver a entrar otro día. Campos verdes o lecturas en pantalla no significan que se envió. Si falla el envío, siga el mensaje o consulte al técnico/QA. No cree una inspección de reemplazo sin conocer el estado de la anterior.
 

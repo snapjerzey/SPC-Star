@@ -47,7 +47,7 @@ public sealed class WriteAccessMiddleware(RequestDelegate next)
             path.EndsWith("/machine-counter", StringComparison.OrdinalIgnoreCase)) return PermissionNames.CanEnterInspections;
         if (path.StartsWith("/inspections/",StringComparison.OrdinalIgnoreCase) || path.StartsWith("/material-changes",StringComparison.OrdinalIgnoreCase) ||
             path.StartsWith("/alerts/",StringComparison.OrdinalIgnoreCase) ||
-            (path.StartsWith("/jobs/",StringComparison.OrdinalIgnoreCase) && (path.EndsWith("/tags",StringComparison.OrdinalIgnoreCase) || path.EndsWith("/notes",StringComparison.OrdinalIgnoreCase))) ||
+            (path.StartsWith("/jobs/",StringComparison.OrdinalIgnoreCase) && (path.EndsWith("/load",StringComparison.OrdinalIgnoreCase) || path.EndsWith("/tags",StringComparison.OrdinalIgnoreCase) || path.EndsWith("/notes",StringComparison.OrdinalIgnoreCase))) ||
             path.Equals("/sync/offline-changes",StringComparison.OrdinalIgnoreCase)) return PermissionNames.CanEnterInspections;
         return null;
     }

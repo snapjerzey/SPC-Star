@@ -47,7 +47,7 @@ public sealed class ChangeHistoryService(ISpcRepository repository)
         {
             var context=Context(item.Id);
             Add($"variable:{item.Id}", "Parts & Inspections", item.Name,
-                new { item.Name, item.Type, item.UnitOfMeasure, item.Location, item.InspectionMethod }, context.Part, context.Operation);
+                new { item.Name, item.Type, item.UnitOfMeasure, item.Location, item.InspectionMethod, item.SampleLayout, item.MeasurementsPerSample }, context.Part, context.Operation);
         }
         // Phase plans hold editable specs; their legacy compatibility copies are derived data.
         foreach (var item in repository.SpecLimits.Where(item=>!phaseSpecIds.Contains(item.CharacteristicId)))
@@ -60,7 +60,7 @@ public sealed class ChangeHistoryService(ISpcRepository repository)
         {
             var context=Context(item.CharacteristicId);
             Add($"plan:{item.Id}", "Parts & Inspections", characteristics.GetValueOrDefault(item.CharacteristicId)?.Name ?? "Inspection",
-                new { item.InspectionPhase, Target=item.Nominal, LSL=item.Lsl, USL=item.Usl, item.SampleSize, Order=item.DisplayOrder,
+                new { item.InspectionPhase, Target=item.Nominal, LSL=item.Lsl, USL=item.Usl, item.SampleSize, item.SamplesPerSection, item.PhysicalSampleSize, Order=item.DisplayOrder,
                     item.AlertRuleSet, item.Frequency }, context.Part, context.Operation, item.InspectionPhase);
         }
         foreach (var item in repository.PartJobDataFields)

@@ -6,6 +6,8 @@ namespace SPCStar.Core.Services;
 
 public sealed class SetupTemplateExportService(ISpcRepository repository)
 {
+    private static readonly string[] Phases = ["Startup", "Setup", "Coil Change", "In Process", "Spool", "End of Spool"];
+
     private static readonly string[] Headers =
     [
         "Part Number",
@@ -79,10 +81,12 @@ public sealed class SetupTemplateExportService(ISpcRepository repository)
         "End of Spool First Due",
         "End of Spool Frequency Unit",
         "End of Spool Drift Rule",
-        "End of Spool Order"
+        "End of Spool Order",
+        "Sample Layout",
+        "Measurements Per Sample",
+        ..Phases.SelectMany(phase => new[] { $"{phase} Samples Per Section", $"{phase} Physical Sample Size",
+            $"{phase} Target", $"{phase} Lower Spec", $"{phase} Upper Spec" })
     ];
-
-    private static readonly string[] Phases = ["Startup", "Setup", "Coil Change", "In Process", "Spool", "End of Spool"];
 
     public string ExportCsv()
     {
@@ -101,8 +105,8 @@ public sealed class SetupTemplateExportService(ISpcRepository repository)
             join operation in repository.Operations on part.Id equals operation.PartId
             join process in repository.Processes on operation.ProcessId equals process.Id
             join characteristic in repository.Characteristics on operation.Id equals characteristic.OperationId
-            join specLimit in repository.SpecLimits on characteristic.Id equals specLimit.CharacteristicId into specLimits
-            from spec in specLimits.DefaultIfEmpty()
+            let plans = PlansFor(characteristic)
+            where plans.Count > 0
             let controlLimit = repository.ControlLimits.FirstOrDefault(limit =>
                 limit.PartNum.Equals(part.PartNum, StringComparison.OrdinalIgnoreCase) &&
                 limit.ProcessCode.Equals(process.ProcessCode, StringComparison.OrdinalIgnoreCase) &&
@@ -115,9 +119,8 @@ public sealed class SetupTemplateExportService(ISpcRepository repository)
                 Process = process,
                 Operation = operation,
                 Characteristic = characteristic,
-                Spec = spec,
                 Control = controlLimit,
-                Plans = PlansFor(characteristic)
+                Plans = plans
             };
 
         foreach (var item in query)
@@ -130,13 +133,15 @@ public sealed class SetupTemplateExportService(ISpcRepository repository)
             row["Inspection Method"] = item.Characteristic.InspectionMethod;
             row["Required"] = item.Plans.Any() ? "TRUE" : "";
             row["Drift Rule"] = item.Plans.FirstOrDefault()?.AlertRuleSet ?? "";
+            row["Sample Layout"] = item.Characteristic.SampleLayout ?? "";
+            row["Measurements Per Sample"] = item.Characteristic.MeasurementsPerSample?.ToString(CultureInfo.InvariantCulture) ?? "";
 
             if (item.Characteristic.Type == CharacteristicType.Variable)
             {
                 row["Variable Name"] = item.Characteristic.Name;
-                row["Target"] = FormatDecimal(item.Spec?.Nominal);
-                row["Lower Spec"] = FormatDecimal(item.Spec?.Lsl);
-                row["Upper Spec"] = FormatDecimal(item.Spec?.Usl);
+                row["Target"] = CommonPlanLimit(item.Plans, plan => plan.Nominal);
+                row["Lower Spec"] = CommonPlanLimit(item.Plans, plan => plan.Lsl);
+                row["Upper Spec"] = CommonPlanLimit(item.Plans, plan => plan.Usl);
                 if (item.Control?.Lcl < item.Control?.Ucl)
                 {
                     row["Lower Control"] = FormatDecimal(item.Control?.Lcl);
@@ -244,6 +249,11 @@ public sealed class SetupTemplateExportService(ISpcRepository repository)
 
             row[$"{prefix} Required"] = "TRUE";
             row[$"{prefix} Sample Size"] = plan.SampleSize.ToString(CultureInfo.InvariantCulture);
+            row[$"{prefix} Samples Per Section"] = plan.SamplesPerSection?.ToString(CultureInfo.InvariantCulture) ?? "";
+            row[$"{prefix} Physical Sample Size"] = plan.PhysicalSampleSize?.ToString(CultureInfo.InvariantCulture) ?? "";
+            row[$"{prefix} Target"] = FormatDecimal(plan.Nominal);
+            row[$"{prefix} Lower Spec"] = FormatDecimal(plan.Lsl);
+            row[$"{prefix} Upper Spec"] = FormatDecimal(plan.Usl);
             row[$"{prefix} Frequency Type"] = plan.Frequency.Type.ToString();
             row[$"{prefix} Frequency"] = plan.Frequency.Value.ToString(CultureInfo.InvariantCulture);
             row[$"{prefix} First Due"] = plan.Frequency.FirstDueValue?.ToString(CultureInfo.InvariantCulture) ?? "";
@@ -301,5 +311,11 @@ public sealed class SetupTemplateExportService(ISpcRepository repository)
     private static string FormatDecimal(decimal? value)
     {
         return value?.ToString(CultureInfo.InvariantCulture) ?? "";
+    }
+
+    private static string CommonPlanLimit(IReadOnlyList<InspectionPlan> plans, Func<InspectionPlan, decimal?> value)
+    {
+        var values = plans.Select(plan => FormatDecimal(value(plan))).Distinct().ToArray();
+        return values.Length == 1 ? values[0] : "";
     }
 }

@@ -86,7 +86,7 @@ test('all SOPs cover actual counter offsets and session recovery without automat
   for (const id of sections) {
     const start = html.indexOf(`<div id="${id}"`);
     const body = html.slice(start, html.indexOf('</div>', start));
-    for (const term of ['November 24, 2026', 'Sign In Required', '2,100', '4,100', '8,100'].filter(term => !term.startsWith('November') || id.endsWith('EnglishBody'))) {
+    for (const term of ['December 4, 2026', 'Sign In Required', '2,100', '4,100', '8,100'].filter(term => !term.startsWith('December') || id.endsWith('EnglishBody'))) {
       assert.ok(body.includes(term), `${id}: missing ${term}`);
     }
   }
@@ -97,5 +97,31 @@ test('all SOPs cover first drilled serial entry, persistent upstream job data an
     const start=html.indexOf(`<div id="${id}"`),body=html.slice(start,html.indexOf('</div>',start));
     for(const term of ['Serial Number / Box Number','NM Job #','Polisher Job #','Edit Machine Count','Save Count'])assert.ok(body.includes(term),`${id}: missing ${term}`);
     assert.doesNotMatch(body,/late inspection or Coil Change does not move|Late or extra inspections and Coil Change do not shift/);
+  }
+});
+
+test('all current SOPs describe session-based own User Error correction and section results', () => {
+  for (const id of sections) {
+    const start=html.indexOf(`<div id="${id}"`),body=html.slice(start,html.indexOf('</div>',start));
+    assert.match(body,/no additional password|no necesita otra contraseña/i,id);
+    assert.match(body,/Front\/?(?: \/ )?Back|Front\/Back/,id);
+    assert.match(body,/Result/,id);
+    assert.doesNotMatch(body,/selects User Error, enters their own credentials|selecciona User Error, introduce sus credenciales/,id);
+  }
+});
+
+test('QA SOP setup instructions match sampling controls and global rule setup', () => {
+  for (const id of ['qaSopEnglishBody','qaSopSpanishBody']) {
+    const start=html.indexOf(`<div id="${id}"`),body=html.slice(start,html.indexOf('</div>',start));
+    for(const term of ['Sampling','Standard','Front / Back','Upper / Lower','Measurements / sample','Samples / section','Setup &gt; Rules'])assert.ok(body.includes(term),`${id}: ${term}`);
+    assert.doesNotMatch(body,/Select the appropriate drift rule|Seleccione regla de deriva/);
+  }
+});
+
+test('current project and IT instructions use the actual Archive location', () => {
+  for(const filename of ['README.md','deploy/README.md','deploy/IT-SERVER-REFERENCE.md']) {
+    const text=fs.readFileSync(new URL(`../../${filename}`,import.meta.url),'utf8');
+    assert.ok(text.includes('Admin > Archive'),filename);
+    assert.ok(!text.includes('Setup > Archive'),filename);
   }
 });

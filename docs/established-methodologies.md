@@ -4,6 +4,24 @@ Recorded October 22, 2026.
 
 Read this file before restarting SPC-Star, preparing an update, or updating the USB package. These are the established procedures, not permission to make unrelated changes.
 
+## Confirmed Pilot Procedure
+
+On December 2, 2026, Jeff reported that IT installed SPC-Star 1.4.8 package
+revision 3 successfully. That package restored the established stopped-server
+workbook-import update. Treat this successful package and its saved scripts as
+the baseline for future updates, adjusting only the approved release contents.
+
+Do not replace this workflow, add a comparison executable, introduce delta
+manifests or require old-value matching without Jeff's explicit approval.
+The earlier comparison-based package failed because it required unused local
+definitions on pilot. Removing one failing target was not a restoration of the
+approved procedure; removing the added comparison mechanism was required.
+
+Keep the established local restart command and USB backup/mirror/hash procedure.
+If a change to the methodology is genuinely necessary, establish the concrete
+reason and obtain approval before implementing it. A request to prepare an
+update does not authorize redesigning the update process.
+
 ## Working Rules
 
 - Follow the requested scope and the existing procedure. Do not invent a replacement procedure without a verified need and agreement on a material change.
@@ -48,10 +66,23 @@ Call routine releases **updates**, not hotfixes.
 8. Test any included data correction on a copy. Verify unrelated records are unchanged and a repeated application does not create duplicate changes.
 9. Generate the file-hash manifest after package contents are final. Verify every listed file, the total file count, and the absence of working databases, backups, credentials, and test records.
 
-The current 1.4.8 preparation and preflight scripts are:
+The current 1.4.9 preparation and preflight scripts are:
 
-- `C:\dev\SPCStar\.tmp\prepare-pilot-update-1.4.8.ps1`
-- `C:\dev\SPCStar\.tmp\test-pilot-update-preflight-1.4.8.ps1`
+- `C:\dev\SPCStar\.tmp\prepare-pilot-update-1.4.9.ps1`
+- `C:\dev\SPCStar\.tmp\test-pilot-update-preflight-1.4.9.ps1`
+
+The 1.4.9 material-field update uses the identical updater and workbook from the
+successful 1.4.8 revision 3 package. Only the application fix, version identifiers
+and release instructions change. Its USB delivery script is
+`C:\dev\SPCStar\.tmp\deliver-pilot-update-1.4.9.ps1`, using the same verified
+backup, mirror and hash procedure. Do not infer pilot installation from delivery.
+
+The December 4, 2026 update is 1.4.10. Its preparation, preflight, runtime check
+and delivery scripts use the same saved 1.4.9 procedures with version references
+updated to 1.4.10. The updater itself remains unchanged. This release includes
+the current approved parts/inspection workbook, including sampling metadata and
+identifier phase coverage. It does not import users or machines. No local
+restart or pilot installation is implied by publishing or delivering the package.
 
 For the approved 1.4.8 software and parts/inspection update, use the saved
 stopped-server `--maintenance-import-workbook` procedure. Package the current

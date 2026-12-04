@@ -1,5 +1,6 @@
 using SPCStar.Core.Domain;
 using SPCStar.Core.Infrastructure;
+using System.Text.RegularExpressions;
 
 namespace SPCStar.Core.Services;
 
@@ -32,10 +33,17 @@ public sealed class MaterialChangeLogService(ISpcRepository repository, Permissi
     public ServiceResult<MaterialChangeLog> Record(MaterialChangeLogEntry entry)
     {
         var errors = Validate(entry);
-        var part = repository.Parts.FirstOrDefault(item => item.PartNum.Equals(entry.PartNum.Trim(), StringComparison.OrdinalIgnoreCase));
-        var fieldNames = repository.PartMaterialFields.Where(field => field.PartId == part?.Id &&
-            field.MaterialPartNum.Equals(entry.MaterialPartNum.Trim(), StringComparison.OrdinalIgnoreCase))
+        var jobPartError = JobPartRules.MismatchMessage(repository, entry.JobNum, entry.PartNum);
+        if (jobPartError is not null) errors.Add(jobPartError);
+        var part = repository.Parts.FirstOrDefault(item => item.PartNum.Equals(entry.PartNum?.Trim(), StringComparison.OrdinalIgnoreCase));
+        var fields = repository.PartMaterialFields.Where(field => field.PartId == part?.Id &&
+            field.MaterialPartNum.Equals(entry.MaterialPartNum?.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+        var matchingField = fields.FirstOrDefault(field => string.IsNullOrWhiteSpace(entry.MaterialName) ||
+            field.MaterialName.Equals(entry.MaterialName.Trim(), StringComparison.OrdinalIgnoreCase));
+        var fieldNames = fields
             .Select(field => field.MaterialName).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (matchingField is null && !MatchesLegacyLotField(part?.Id, entry))
+            errors.Add("Material part number must match the material assigned to this part in Parts & Inspections. Reload the inspection; material part numbers cannot be changed here.");
         if (fieldNames.Length > 1 && string.IsNullOrWhiteSpace(entry.MaterialName))
             errors.Add("Material field name is required when multiple material fields use the same part number. Reload the inspection before saving.");
         if (errors.Count > 0)
@@ -49,15 +57,18 @@ public sealed class MaterialChangeLogService(ISpcRepository repository, Permissi
             return ServiceResult<MaterialChangeLog>.Ok(duplicate);
         }
 
+        var assignment = JobPartRules.EnsureAssigned(repository, entry.JobNum, entry.PartNum);
+        if (!assignment.Succeeded) return ServiceResult<MaterialChangeLog>.Fail(assignment.Errors);
+
         var log = new MaterialChangeLog
         {
             ClientRecordId = CleanOptional(entry.ClientRecordId),
             DeviceId = CleanOptional(entry.DeviceId),
             JobNum = entry.JobNum.Trim(),
             PartNum = entry.PartNum.Trim(),
-            MaterialPartNum = entry.MaterialPartNum.Trim(),
-            MaterialName = CleanOptional(entry.MaterialName) ?? "",
-            MaterialDescription = CleanOptional(entry.MaterialDescription) ?? "",
+            MaterialPartNum = matchingField?.MaterialPartNum.Trim() ?? entry.MaterialPartNum.Trim(),
+            MaterialName = matchingField?.MaterialName ?? CleanOptional(entry.MaterialName) ?? "",
+            MaterialDescription = matchingField?.MaterialDescription ?? CleanOptional(entry.MaterialDescription) ?? "",
             OldLotNum = string.IsNullOrWhiteSpace(entry.OldLotNum)
                 ? JobMaterialRules.CurrentIssue(repository, entry.JobNum, entry.PartNum, entry.MaterialPartNum, entry.MaterialName)?.NewLotNum ?? ""
                 : entry.OldLotNum.Trim(),
@@ -132,6 +143,17 @@ public sealed class MaterialChangeLogService(ISpcRepository repository, Permissi
         return repository.MaterialChanges.FirstOrDefault(item =>
             item.DeviceId?.Equals(deviceId.Trim(), StringComparison.OrdinalIgnoreCase) == true &&
             item.ClientRecordId?.Equals(clientRecordId.Trim(), StringComparison.OrdinalIgnoreCase) == true);
+    }
+
+    private bool MatchesLegacyLotField(Guid? partId, MaterialChangeLogEntry entry)
+    {
+        if (partId is null) return false;
+        return repository.PartJobDataFields.Where(field => field.PartId == partId &&
+                (field.FieldName.Contains("bimetal lot", StringComparison.OrdinalIgnoreCase) ||
+                 field.FieldName.Contains("material lot", StringComparison.OrdinalIgnoreCase)))
+            .Select(field => Regex.Replace(Regex.Replace(field.FieldName.Replace("#", ""), @"\blot\b", "", RegexOptions.IgnoreCase), @"\s+", " ").Trim())
+            .Any(name => name.Equals(entry.MaterialPartNum?.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                name.Equals(entry.MaterialName?.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     private static List<string> Validate(MaterialChangeLogEntry entry)

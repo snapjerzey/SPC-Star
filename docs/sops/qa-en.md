@@ -1,6 +1,6 @@
 # SPC-Star QA SOP
 
-Updated November 24, 2026.
+Updated December 4, 2026.
 
 ## 1. Sign in and navigate
 
@@ -14,11 +14,11 @@ Admin provides Notes and Change History for QA. QA - Read only can view and expo
 
 ## 2. Review an inspection with an operator
 
-Confirm Job Number, Machine, Part Number, Operation and Inspection Phase, then Load. Complete the required initial inspection before advancing phases. Do not use another operation/phase to bypass a blocked load.
+Confirm Job Number, Machine, Part Number, Operation and Inspection Phase, then Load Inspection. An existing job keeps its assigned part. Changing operation clears the phase selection; select an applicable phase explicitly. Complete the required initial inspection before advancing phases. Do not use another operation/phase to bypass a blocked load.
 
 Check Save Job Data and Save Material Lot confirmations. Issue required initial lots with Material issue at job start; use Material change for replacements. Job data and lots persist across phases and sign-ins until changed and saved. Distinguish each material field by name as well as part number, especially supplier/internal lot fields. Verify Current lot after saving.
 
-Machine Counter controls quantity-based due messages. Box # is entered completely. Follow item order and sample/location labels. Saved LSL/USL precision controls the expected measurement decimals; advance waits one second for further typing. Tab/Enter finishes an entry. Connected indicators must deliver the full reading without an added prefix.
+Machine Counter controls quantity-based due messages. Enter Box # or Tote # as a complete whole number with each applicable inspection; these identifiers do not carry forward. Follow item order and sample/location labels. Saved LSL/USL precision controls expected measurement decimals; advance waits one second for further typing. Tab/Enter finishes an entry. Connected indicators must deliver the full reading without an added prefix.
 
 For drilled needles, Serial Number / Box Number is the first record-only inspection item after Machine Counter and is entered with each inspection. NM Job # on Taperpoint and Polisher Job # on Cutting Edge are saved once in Job Data and persist until changed. There is no separate Driller Job entry. Device-fed Hole Dia. fields start blank.
 
@@ -26,18 +26,18 @@ Operators can correct the Machine Counter on their own completed/failed notices 
 
 Use the actual machine counter, which can start at any number and must not go backward. Required Setup and Startup establish the current run after a tooling changeover. Quantity checks stack from that starting count: if it is 100, 2,000-part checks fall at 2,100; at 4,100 include both the 2,000- and 4,000-part checks; at 8,100 include the 2,000-, 4,000- and 8,000-part checks. Use only the frequencies configured for the part. Each measured item's next interval uses its actual saved inspection counter; items not measured keep their own due points. Setup, Startup and Coil Change can be performed without waiting for In Process to become due.
 
-Attributes use one Accept/Reject for the lot while retaining the required quantity to check. Calculated Removal uses corresponding Raw minus Polished readings. Pin-based Hole Diameter stores the diameter associated with the entered pin and assigned block. Do not alter a requirement to make an incorrect entry pass.
+Attributes use Accept/Reject in each displayed Result field, separately for configured sections, while retaining the physical quantity to check. Calculated Removal uses corresponding Raw minus Polished readings. Pin-based Hole Diameter stores the diameter associated with the entered pin and assigned block. Do not alter a requirement to make an incorrect entry pass.
 
 When performing an inspection, finish all required fields, click Submit Inspection and check the success confirmation and Job History. Numbering continues by job, operation and phase across sign-ins. On-screen readings or a pending request are not proof of submission.
 
 ## 3. Correct User Error or end a failed inspection
 
 1. Read the lock message and verify the failed measurement or attribute.
-2. An operator clears their own entry mistake by selecting User Error and entering their own credentials to Clear Lock. Line Tech access is not required. A Line Tech or QA can assist with another user's entry mistake. Correct immediately and continue the same inspection. Cause/action text is not required; it does not count as a failure or separate lock-clear event.
+2. An operator clears their own entry mistake by selecting User Error and clicking Clear Lock. Their signed-in session is used; no additional password or Line Tech access is required. A Line Tech or QA can assist with another user's mistake using authorized credentials. Correct immediately and continue the same inspection. Cause/action text is not required; it does not count as a failure or separate lock-clear event.
 3. For a real failure, the Line Tech selects Machine, Tooling or Material, enters Cause details and Action taken, and signs off with their credentials before End Failed Inspection. QA may also perform this authorized signoff. An operator may do so only with supervisor-approved Line Tech access assigned to their account. Clear Lock is unavailable for these categories.
 4. Verify the red failed record, retained readings/reason and fresh blank inspection in the same job/operation/phase.
 
-End Inspection opens the failure form when no lock is active. It is not a cancel button. Follow the separate process for nonconforming product; the software does not authorize product release. Refresh Lock Status rechecks the server; Reset Unlock Form clears the form, not the lock. Investigate any returned rejection instead of assuming success.
+End Inspection opens the failure form when no lock is active. It is not a cancel button. A manual ending records that the operator ended the inspection and the supplied reason; partial readings are not listed as the failure cause. Follow the separate process for nonconforming product; the software does not authorize product release. Refresh Lock Status rechecks the server; Reset Unlock Form clears the form, not the lock. Investigate any returned rejection instead of assuming success.
 
 A failed inspection remains due for an immediate repeat after resolving the problem. Use the current Machine Counter, even if unchanged; do not wait for the next scheduled count. A successful repeat restores the normal schedule. Checks not involved in the failed inspection keep their own frequencies.
 
@@ -47,9 +47,9 @@ A failed inspection remains due for an immediate repeat after resolving the prob
 2. Check Part number, Part description, Product group and Operation. Maintain Blank Code/Hole Size where applicable. Finished goods, blanks and input materials need their correct descriptions.
 3. Use Job Data Fields for required persistent job information. Maintain the field names, required settings and operator instructions for that part.
 4. Use Materials for each input's label, part number, description and Required setting. Keep separate inputs and lot identities in separate rows; never combine different material part numbers on one line.
-5. Use Inspection Items for name, Variable/Attribute type, Requirement / context, Tool and Unit. Retain source instructions. Set actual required phases, physical samples, measurement locations, order and frequency for that operation.
-6. Enter LSL/USL from the current approved inspection sheet and confirmed requirements, including trailing zeros. Leave absent targets and one-sided limits blank. Do not calculate midpoint targets or copy specs into LCL/UCL. Use control limits only when supplied by the source.
-7. Select the appropriate drift rule. Save Part Inspection, read the confirmation, reload the part and verify its operator display.
+5. In Inspection Items, maintain name, type, Requirement / context, method/tool and unit. Under Sampling choose Standard, Front / Back or Upper / Lower, then Measurements / sample. Set Samples / section, frequency and order for each required phase. Check the displayed physical quantities and reading totals against the source.
+6. Enter LSL/USL from the current approved inspection sheet and confirmed requirements, including trailing zeros. Leave absent targets and one-sided limits blank. Do not calculate midpoint targets. Variable setup does not offer LCL/UCL or a per-variable rule selector; global rules are maintained in Setup > Rules.
+7. Save Part Inspection, read the confirmation, reload the part and verify its operator display. Confirm identifier fields are enabled in every phase that requires them.
 
 Verify changes against the current approved source, not an old setup export or backup. Export Parts & Inspections provides a setup copy; QA does not import configuration.
 
@@ -67,7 +67,7 @@ In Machines, select a machine or New Machine. Check Machine ID, Description and 
 
 ## 6. Select a drift rule
 
-In Setup > Rules, choose Global default rule set and Save Global Rule. Items using Use Global Default inherit it; explicit item rules override it. Review Details before selecting a rule. A global change may affect many parts.
+In Setup > Rules, choose Global default rule set and Save Global Rule. The current setup uses this global rule throughout. Review Details before selecting a rule. A global change may affect many parts; variable setup does not offer a separate rule selector.
 
 Spec Limit Only checks measured values against specifications without drift patterns. No Automatic Rule disables measured-variable automatic checks and must not be selected casually; rejected attributes still lock. Other families use their displayed patterns and data requirements. Do not invent control limits for a rule.
 

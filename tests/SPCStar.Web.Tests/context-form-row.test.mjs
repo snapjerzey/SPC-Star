@@ -5,7 +5,7 @@ import test from 'node:test';
 test('job selection fields and Load retain their natural order in a six-track desktop row', () => {
   const html = fs.readFileSync(new URL('../../src/SPCStar.Api/wwwroot/index.html', import.meta.url), 'utf8');
   const form = html.slice(html.indexOf('<form id="contextForm"'), html.indexOf('</form>', html.indexOf('<form id="contextForm"')));
-  const positions = ['id="jobNum"', 'id="resourceId"', 'id="partNum"', 'id="operationCode"', 'id="inspectionPhase"', '>Load</button>'].map(token => form.indexOf(token));
+  const positions = ['id="jobNum"', 'id="resourceId"', 'id="partNum"', 'id="operationCode"', 'id="inspectionPhase"', 'id="loadInspectionButton"'].map(token => form.indexOf(token));
   assert.ok(positions.every(p => p >= 0));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
   const css = fs.readFileSync(new URL('../../src/SPCStar.Api/wwwroot/styles.css', import.meta.url), 'utf8');

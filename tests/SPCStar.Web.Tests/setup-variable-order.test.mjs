@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../../src/SPCStar.Api/wwwroot/app.js',import.meta.url),'utf8');
 function extract(name){const start=source.indexOf(`function ${name}(`);return source.slice(start,source.indexOf('\nfunction ',start+1));}
-const context=vm.createContext({INSPECTION_PHASES:['Startup','Setup','In Process','Coil Change','Spool','End of Spool'],normalizeInspectionPhase:p=>p});
+const context=vm.createContext({INSPECTION_PHASES:['Startup','Setup','In Process','Coil Change','Spool','End of Spool'],normalizeInspectionPhase:p=>p,inspectionMeasuringPlaces:()=>[],physicalSampleQuantity:()=>null});
+vm.runInContext(extract('setupSamplingFromPlan'),context);
 vm.runInContext(extract('setupVariableGroups'),context);
 vm.runInContext(extract('phaseSettingsFromPlan'),context);
 const plan=(name,phase,order)=>({characteristicName:name,characteristicType:'Variable',inspectionPhase:phase,displayOrder:order,sampleSize:1});

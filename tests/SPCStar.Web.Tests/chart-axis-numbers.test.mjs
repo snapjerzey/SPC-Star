@@ -44,3 +44,32 @@ test('Trend and report axes, histogram boundaries and computed ranges use chart-
   assert.match(source, /formatChartNumber\(bin.low\)/);
   assert.match(source, /fillText\(formatChartNumber\(range\)/);
 });
+
+test('report Mean and Std Dev use concise statistics formatting without changing data or exact readings', () => {
+  const fields = Object.fromEntries(['reportPartNum','reportJobNum','reportCharacteristicName','reportInspectionPhase'].map(id => [id,{value:''}]));
+  const c = vm.createContext({$:id=>fields[id],selectedReportOperation:()=>null,chartTypeLabel:()=> 'Control / Spec Limits',
+    requiresFixedFourDecimalDisplay:()=>false,formatNumber:value=>String(value)});
+  for (const name of ['formatStatisticNumber','standardDeviation','drawReportHeader']) {
+    const start=source.indexOf(`function ${name}(`);
+    const next=/\n(?:async )?function /.exec(source.slice(start+1));
+    vm.runInContext(source.slice(start,next?start+1+next.index:source.length),c);
+  }
+  for (const [values,mean,expectedMean] of [
+    [[324,354,341,342],341.593023256,'341.59302'],
+    [[.177,.186,.184,.185],.18374122807,'0.18374'],
+    [[1,1.000001],1.0000005,'1']
+  ]) {
+    const points=values.map(value=>({value})),data={mean};
+    const before=JSON.stringify({points,data});const labels=[];
+    c.drawReportHeader({fillText:text=>labels.push(text)},940,points,data,'ControlLimits','Measurement');
+    const summary=labels.find(text=>text.startsWith('Count '));
+    assert.ok(summary.includes(`Mean ${expectedMean}   Std Dev `));
+    assert.ok(summary.endsWith(`Std Dev ${c.formatStatisticNumber(c.standardDeviation(values))}`));
+    assert.ok(summary.includes(`Min ${Math.min(...values)}   Max ${Math.max(...values)}`));
+    assert.doesNotMatch(summary.slice(summary.indexOf('Mean ')),/\d+\.\d{6,}/);
+    assert.equal(JSON.stringify({points,data}),before);
+  }
+  assert.equal(c.formatStatisticNumber(6.19249598924),'6.1925');
+  assert.equal(c.formatStatisticNumber(.002953418),'0.00295');
+  assert.equal(c.formatStatisticNumber(.00000003),'<0.00001');
+});

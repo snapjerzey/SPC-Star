@@ -24,6 +24,8 @@ public sealed class AtomicOperationalSaveTests : IDisposable
         Assert.True(Measurement(repo,"FAIL",.40m,"fail").Succeeded);
         Assert.True(Measurement(repo,"LOCK",.40m,"lock").Succeeded);
         Assert.True(new JobNoteService(repo).Add(new("REPLY","P","M","tester","Original note")).Succeeded);
+        repo.PartMaterialFields.Add(new() { PartId=repo.Parts.Single(p=>p.PartNum=="P").Id,
+            MaterialName="Raw Material", MaterialPartNum="RAW" });
         repo.SaveChanges();
     }
     private static InspectionMeasurementService Inspection(ISpcRepository r)=>new(r,new WesternElectricRuleService());

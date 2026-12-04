@@ -70,20 +70,30 @@ public sealed class LowerUpperLayoutTests
         Assert.Contains("Upper - Sample 2 - Place 2",Assert.Single(repo.Alerts).Detail);
     }
 
-    [Fact]
-    public void PreviousSplitCompletionStillSetsNextDueWithoutChangingHistory()
+    [Theory]
+    [InlineData("Semi Shears to Spring Top")]
+    [InlineData("Overall Width")]
+    [InlineData("Inside Width by Top Radius")]
+    [InlineData("Overall Height (Ref.)")]
+    [InlineData("Distance in Between Semi Shears")]
+    [InlineData("Inside Distance Between Radius and Flat Area")]
+    [InlineData("Overall Visual")]
+    [InlineData("T-080 Template Symmetric Semi Shears")]
+    [InlineData("Dimples Present")]
+    [InlineData("Semi Shears Present")]
+    public void PreviousSplitCompletionStillSetsNextDueWithoutChangingHistory(string name)
     {
         var repo = Configure();
         var reading = new InspectionMeasurement { JobNum="J",PartNum="61033",ProcessCode="PROC",OperationSeq=10,
-            ResourceId="M",CharacteristicName=Name+" - Upper",Value=.09m,Timestamp=DateTimeOffset.UtcNow,
+            ResourceId="M",CharacteristicName=name+" - Upper",Value=.09m,Timestamp=DateTimeOffset.UtcNow,
             InspectionPhase="In Process",OperatorUserId="tester",DeviceId="test",ClientRecordId="old" };
         repo.Measurements.Add(reading);
         var completion = new JobPhaseCompletion { JobNum="J",PartNum="61033",ProcessCode="PROC",OperationSeq=10,
             ResourceId="M",InspectionPhase="In Process",MachineCounter=145000,CompletedAt=DateTimeOffset.UtcNow,CompletedByUserId="tester" };
         completion.MeasurementIds.Add(reading.Id); repo.JobPhaseCompletions.Add(completion);
-        Assert.Equal(165000,new MachineCounterSchedule(repo).NextDue("J","61033","PROC",10,Name,20000,20000));
-        Assert.Equal(Name+" - Upper",reading.CharacteristicName);
-        Assert.False(InspectionSamplePositionRules.MatchesSavedName("OTHER",Name,reading.CharacteristicName));
+        Assert.Equal(165000,new MachineCounterSchedule(repo).NextDue("J","61033","PROC",10,name,20000,20000));
+        Assert.Equal(name+" - Upper",reading.CharacteristicName);
+        Assert.False(InspectionSamplePositionRules.MatchesSavedName("OTHER",name,reading.CharacteristicName));
         Assert.False(InspectionSamplePositionRules.MatchesSavedName("61033","Other variable",reading.CharacteristicName));
     }
 }

@@ -46,7 +46,7 @@ public sealed class InspectionSequenceTests
         using var zip = new ZipArchive(new MemoryStream(bytes));
         var xml = string.Join("\n", zip.Entries.Where(item => item.FullName.StartsWith("xl/worksheets/"))
             .Select(item => { using var reader = new StreamReader(item.Open()); return reader.ReadToEnd(); }));
-        Assert.Contains("In Process inspection 6 failed", xml);
+        Assert.Contains("In Process inspection 6 ended by operator", xml);
         Assert.Contains("In Process inspection 7 complete", xml);
         Assert.Equal(1, failed.FailureNumber);
         Assert.Equal(6, next.CompletionNumber);

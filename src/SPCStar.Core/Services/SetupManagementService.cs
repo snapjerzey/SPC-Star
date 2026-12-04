@@ -56,7 +56,10 @@ public sealed record UpsertInspectionSetupRequest(
     int? DisplayOrder = null,
     string? BlankCode = null,
     string? HoleSize = null,
-    int? FirstDueValue = null);
+    int? FirstDueValue = null,
+    string? SampleLayout = null,
+    int? SamplesPerSection = null,
+    int? MeasurementsPerSample = null);
 
 public sealed record DeleteInspectionSetupPhaseRequest(
     string PartNum,
@@ -703,7 +706,12 @@ public sealed class SetupManagementService(ISpcRepository repository)
             RenameControlLimitCharacteristic(request, oldCharacteristicName);
         }
 
-        if (request.PartNum.Trim() == "61033" && characteristic.Name.Equals("Semi Shears to Spring Top", StringComparison.OrdinalIgnoreCase))
+        if (request.SampleLayout is not null)
+        {
+            characteristic.SampleLayout = request.SampleLayout;
+            characteristic.MeasurementsPerSample = request.MeasurementsPerSample;
+        }
+        else if (request.PartNum.Trim() == "61033" && characteristic.Name.Equals("Semi Shears to Spring Top", StringComparison.OrdinalIgnoreCase))
             characteristic.SampleLayout = "LowerUpper";
 
         var spec = repository.SpecLimits.FirstOrDefault(item => item.CharacteristicId == characteristic.Id);
@@ -753,6 +761,11 @@ public sealed class SetupManagementService(ISpcRepository repository)
         plan.Lsl = request.CharacteristicType == CharacteristicType.Variable ? request.Lsl : null;
         plan.Usl = request.CharacteristicType == CharacteristicType.Variable ? request.Usl : null;
         plan.SampleSize = request.SampleSize;
+        if (request.SampleLayout is not null)
+        {
+            plan.SamplesPerSection = request.SamplesPerSection;
+            plan.PhysicalSampleSize = request.SamplesPerSection * (InspectionSamplePositionRules.IsGroupedLayout(request.SampleLayout) ? 2 : 1);
+        }
         plan.DisplayOrder = request.DisplayOrder.GetValueOrDefault(plan.DisplayOrder);
         plan.AlertRuleSet = request.AlertRuleSet.Trim();
         plan.Frequency = new InspectionFrequency
@@ -1370,6 +1383,21 @@ public sealed class SetupManagementService(ISpcRepository repository)
         if (request.CharacteristicType == CharacteristicType.Variable && request.Lsl.HasValue && request.Usl.HasValue && request.Lsl.Value >= request.Usl.Value) errors.Add("LSL must be less than USL.");
         if (request.CharacteristicType == CharacteristicType.Variable && request.Lcl.HasValue && request.Ucl.HasValue && request.Lcl.Value >= request.Ucl.Value) errors.Add("LCL must be less than UCL.");
         if (request.SampleSize <= 0) errors.Add("SampleSize must be greater than zero.");
+        if (request.SampleLayout is not null || request.SamplesPerSection is not null || request.MeasurementsPerSample is not null)
+        {
+            if (request.SampleLayout is not ("Standard" or "FrontBack" or "LowerUpper")) errors.Add("Select Standard, Front/Back, or Upper/Lower sampling.");
+            if (request.SamplesPerSection is not > 0) errors.Add("Samples per section must be greater than zero.");
+            if (request.MeasurementsPerSample is not > 0) errors.Add("Measurements per sample must be greater than zero.");
+            if (request.CharacteristicType == CharacteristicType.Attribute && request.MeasurementsPerSample != 1)
+                errors.Add("Accept/Reject uses one result per section; measurements per sample must be one.");
+            if (request.SamplesPerSection is > 0 && request.MeasurementsPerSample is > 0)
+            {
+                var sections = InspectionSamplePositionRules.IsGroupedLayout(request.SampleLayout) ? 2 : 1;
+                var total = (long)request.SamplesPerSection.Value * request.MeasurementsPerSample.Value * sections;
+                if (total > int.MaxValue || (request.CharacteristicType == CharacteristicType.Variable ? total : 1) != request.SampleSize)
+                    errors.Add("SampleSize does not match the configured sections, samples, and measurements per sample.");
+            }
+        }
         if (request.FrequencyValue <= 0) errors.Add("FrequencyValue must be greater than zero.");
         if (request.FirstDueValue is <= 0) errors.Add("FirstDueValue must be greater than zero when provided.");
         if (!IsSupportedRuleSet(request.AlertRuleSet))

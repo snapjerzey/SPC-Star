@@ -17,7 +17,7 @@ public static class SampleWatchService
         if (!ruleSet.Equals("Custom", StringComparison.OrdinalIgnoreCase)) return null;
         var lanes = Enumerable.Range(0, plan.SampleSize).Select(index => Lane(
             InspectionSamplePositionRules.CreateLabel(plan.PartNum, plan.CharacteristicName, plan.InspectionPhase,
-                plan.SampleSize, index, plan.SampleLayout, plan.ProductGroup))).Distinct().ToArray();
+                plan.SampleSize, index, plan.SampleLayout, plan.ProductGroup, plan.MeasurementsPerSample))).Distinct().ToArray();
         var partitioned = lanes.Length > 1;
         var readings = repository.Measurements.Where(item =>
             item.JobNum.Equals(request.JobNum, StringComparison.OrdinalIgnoreCase) &&
@@ -26,11 +26,23 @@ public static class SampleWatchService
             item.OperationSeq == request.OperationSeq &&
             item.ResourceId.Equals(request.ResourceId, StringComparison.OrdinalIgnoreCase) &&
             item.InspectionPhase.Equals(request.InspectionPhase, StringComparison.OrdinalIgnoreCase) &&
-            item.CharacteristicName.Equals(request.CharacteristicName, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(item => item.Timestamp).ThenBy(item => item.SubmittedAt).ToArray();
+            InspectionSamplePositionRules.MatchesSavedName(request.PartNum, request.CharacteristicName, item.CharacteristicName))
+            .OrderBy(item => item.Timestamp).ThenBy(item => item.SubmittedAt)
+            .Select(item => new { Measurement = item, Label = LabelForCurrentCheck(request, item) }).ToArray();
         return lanes.Select(lane => EvaluateLane(lane, readings.Where(item =>
-            (!partitioned || !string.IsNullOrWhiteSpace(item.SampleLabel)) && Lane(item.SampleLabel) == lane),
+            (!partitioned || !string.IsNullOrWhiteSpace(item.Label)) && Lane(item.Label) == lane).Select(item => item.Measurement),
             plan, repository.Settings.CustomDriftRule)).ToArray();
+    }
+
+    private static string? LabelForCurrentCheck(WorkContextRequest request, InspectionMeasurement measurement)
+    {
+        if (request.PartNum != "61033" || measurement.CharacteristicName.Equals(request.CharacteristicName, StringComparison.OrdinalIgnoreCase))
+            return measurement.SampleLabel;
+        // The old variable name supplies its side; never guess an unrecorded measuring place.
+        var side = measurement.CharacteristicName.EndsWith(" - Lower", StringComparison.OrdinalIgnoreCase) ? "Lower" : "Upper";
+        if (measurement.SampleLabel?.StartsWith(side + " - ", StringComparison.OrdinalIgnoreCase) == true)
+            return measurement.SampleLabel;
+        return string.IsNullOrWhiteSpace(measurement.SampleLabel) ? side : side + " - " + measurement.SampleLabel;
     }
 
     public static void RecordCurrentWatch(ISpcRepository repository, InspectionMeasurement measurement)

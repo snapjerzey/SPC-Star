@@ -54,6 +54,8 @@ public sealed class Characteristic
     public string InspectionMethod { get; set; } = "";
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public string? SampleLayout { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int? MeasurementsPerSample { get; set; }
 }
 
 public sealed class SpecLimit
@@ -68,6 +70,8 @@ public sealed class InspectionPlan
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int? PhysicalSampleSize { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int? SamplesPerSection { get; set; }
     public Guid Id { get; init; } = Guid.NewGuid();
     public Guid CharacteristicId { get; set; }
     public string InspectionPhase { get; set; } = "In Process";

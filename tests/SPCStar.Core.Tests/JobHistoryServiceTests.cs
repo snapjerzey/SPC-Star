@@ -38,8 +38,31 @@ public sealed class JobHistoryServiceTests
         Assert.Single(repository.Alerts);
         failure.AlertId = null;
         row = Assert.Single(new JobHistoryService(repository).GetForJob("J100"), item => item.EntryType == "InspectionFailed");
-        Assert.Equal("Old incomplete detail", row.Detail);
+        Assert.Equal("Operator ended the inspection. Reason: Worn tool", row.Detail);
+        Assert.True(row.ManuallyEnded);
         Assert.Null(row.CharacteristicName);
+        Assert.Equal("Old incomplete detail", failure.FailureDetail);
+    }
+
+    [Fact]
+    public void ManualEnd_DoesNotDisplayLegacyCapturedReadingsAsFailureDetails()
+    {
+        var repository = new InMemorySpcRepository();
+        var reading = new InspectionMeasurement { JobNum = "J", PartNum = "P", ProcessCode = "Needlemaking",
+            ResourceId = "M", OperatorUserId = "operator", CharacteristicName = "Raw A", Value = .029m };
+        repository.Measurements.Add(reading);
+        var failure = new FailedInspection {
+            JobNum = "J", PartNum = "P", ResourceId = "M", ProcessCode = "Needlemaking", OperationSeq = 10,
+            InspectionPhase = "Setup", FailedByUserId = "tech", CauseText = "Stopped to replace a fixture",
+            Reason = "Old action text", FailureDetail = "Raw A: 0.029", MeasurementIds = { reading.Id }
+        };
+        repository.FailedInspections.Add(failure);
+        var row = Assert.Single(new JobHistoryService(repository).GetForJob("J"));
+        Assert.True(row.ManuallyEnded);
+        Assert.Equal("Operator ended the inspection. Reason: Stopped to replace a fixture", row.Detail);
+        Assert.Contains(reading.Id, row.MeasurementIds!);
+        Assert.Equal("Raw A: 0.029", failure.FailureDetail);
+        Assert.Equal(.029m, Assert.Single(repository.Measurements).Value);
     }
 
     [Fact]

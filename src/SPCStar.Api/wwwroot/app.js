@@ -243,6 +243,7 @@ function selectedInspectionSet() {
   const partNum = $("partNum").value.trim();
   const operationKey = $("operationCode").value;
   const phase = $("inspectionPhase").value;
+  if (!phase) return null;
   const activeSet = inspectionSets().find((set) =>
     set.partNum.toLowerCase() === partNum.toLowerCase() &&
     operationKeyFor(set) === operationKey &&
@@ -322,11 +323,11 @@ function refreshInspectionPhaseChoices({ preserve = true, preferredPhase } = {})
     const rank = phase => order.includes(phase) ? order.indexOf(phase) : order.length;
     return rank(a) - rank(b) || a.localeCompare(b);
   });
-  fillSelect(select, phases.length ? phases : [""], phase => phase,
-    phase => phase || "Select part and operation");
+  fillSelect(select, ["", ...phases], phase => phase,
+    phase => phase || (phases.length ? "Select phase" : "Select part and operation"));
   select.disabled = phases.length === 0;
   select.value = previous && phases.includes(normalizeInspectionPhase(previous))
-    ? normalizeInspectionPhase(previous) : phases[0] || "";
+    ? normalizeInspectionPhase(previous) : "";
 }
 
 function displayPlansForPhase(plans, phase) {
@@ -924,6 +925,16 @@ function refreshWorkJobPartChoices() {
   const choices = workJobPartChoices($("jobNum").value, $("partNum").value);
   fillDatalist($("workJobOptions"), choices.jobs, job => job.jobNum);
   fillDatalist($("workPartOptions"), choices.parts, part => part.partNum);
+  updateJobPartLock();
+}
+
+function updateJobPartLock() {
+  const jobNum = $("jobNum").value.trim();
+  const job = (state.snapshot?.jobs || []).find(item => item.jobNum.toLowerCase() === jobNum.toLowerCase());
+  $("partNum").readOnly = Boolean(job);
+  if (job) $("partNum").value = job.partNum;
+  const button = $("loadInspectionButton");
+  if (button) button.textContent = "Load Inspection";
 }
 
 function updateJobFromPart() {
@@ -938,11 +949,24 @@ function updateJobFromPart() {
   refreshWorkJobPartChoices();
 }
 
-function workJobPartMismatchMessage(jobNum, partNum) {
+function rememberJobPart(jobNum, partNum) {
+  if (!jobNum || !partNum || !state.snapshot) return;
+  state.snapshot.jobs ||= [];
+  if (!state.snapshot.jobs.some(job => job.jobNum.toLowerCase() === jobNum.trim().toLowerCase())) {
+    state.snapshot.jobs.push({ jobNum: jobNum.trim(), partNum: partNum.trim() });
+  }
+}
+
+function workJobPartMismatchMessage(jobNum, partNum, history = []) {
   const job = (state.snapshot?.jobs || []).find(item =>
     item.jobNum.toLowerCase() === jobNum.trim().toLowerCase());
-  return job && job.partNum.toLowerCase() !== partNum.trim().toLowerCase()
-    ? `Job ${job.jobNum} belongs to part ${job.partNum}. Select its matching part or a different job.`
+  const savedParts = [...new Set(history.filter(entry =>
+    String(entry.jobNum || "").toLowerCase() === jobNum.trim().toLowerCase() && entry.partNum)
+    .map(entry => entry.partNum.toLowerCase()))];
+  if (!job && savedParts.length > 1) return `Job ${jobNum} has saved records for multiple parts. QA must review the job before more data is saved.`;
+  const assignedPart = job?.partNum || savedParts[0];
+  return assignedPart && assignedPart.toLowerCase() !== partNum.trim().toLowerCase()
+    ? `Job ${job?.jobNum || jobNum} belongs to part ${assignedPart}. Select its matching part or a different job.`
     : "";
 }
 
@@ -955,6 +979,13 @@ async function loadContext(event) {
     state.selectedPlans = [];
     state.contexts = [];
     renderEmptyContext();
+    return;
+  }
+
+  if (!$("inspectionPhase").value) {
+    state.selectedPlans = [];
+    state.contexts = [];
+    renderEmptyContext("Select an inspection phase before loading the inspection.");
     return;
   }
 
@@ -980,6 +1011,31 @@ async function loadContext(event) {
     return;
   }
 
+  const selectionMatches = () => {
+    const current = selectedValues();
+    return current.jobNum === jobNum && current.resourceId === resourceId &&
+      $("partNum").value.trim().toLowerCase() === partNum.toLowerCase() &&
+      $("operationCode").value === operationKey &&
+      normalizeInspectionPhase($("inspectionPhase").value) === normalizeInspectionPhase(set.activePhase || set.inspectionPhase);
+  };
+
+  try {
+    $("partNum").readOnly = true;
+    const savedJob = await api(`/jobs/${encodeURIComponent(jobNum)}/load`, {
+      method: "POST", body: JSON.stringify({ partNum })
+    });
+    rememberJobPart(savedJob.jobNum, savedJob.partNum);
+    updateJobPartLock();
+  } catch (error) {
+    updateJobPartLock();
+    if (!selectionMatches()) return;
+    state.selectedPlans = [];
+    state.contexts = [];
+    renderEmptyContext(readableError(error));
+    return;
+  }
+  if (!selectionMatches()) return;
+
   let materialHistory;
   try {
     materialHistory = await api(`/jobs/${encodeURIComponent(jobNum)}/history`);
@@ -992,6 +1048,13 @@ async function loadContext(event) {
       renderEmptyContext("Could not verify the saved material issue. " + readableError(error));
       return;
     }
+  }
+  const savedJobPartMismatch = workJobPartMismatchMessage(jobNum, partNum, materialHistory);
+  if (savedJobPartMismatch) {
+    state.selectedPlans = [];
+    state.contexts = [];
+    renderEmptyContext(savedJobPartMismatch);
+    return;
   }
   const phaseGate = await requiredPhaseGate(jobNum, resourceId, set);
   if (!phaseGate.allowed) {
@@ -1014,6 +1077,11 @@ async function loadContext(event) {
     $("materialMessage").className = "message error";
     document.querySelector(".material-lot-input[required]")?.focus();
     return;
+  }
+
+  if ($("entryMessage").textContent.startsWith("Save the material issue at job start before beginning the inspection. Missing material lot:")) {
+    $("entryMessage").textContent = "";
+    $("entryMessage").className = "message";
   }
 
   state.selectedPlans = set.plans;
@@ -1319,13 +1387,7 @@ function renderConfiguredMaterialFields(set) {
       isMaterialLotJobDataField(field.fieldName))
     .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
   const rows = $("materialFieldRows");
-  const materialFields = fields.length || materialLotJobDataFields.length ? fields : [{
-    materialName: "Material",
-    materialPartNum: "",
-    materialDescription: "",
-    isRequired: true,
-    displayOrder: 0
-  }];
+  const materialFields = fields;
   const materialRows = materialFields.map((field, index) => {
     const current = currentMaterialLot(field.materialPartNum, field.materialName);
     return `
@@ -1335,7 +1397,7 @@ function renderConfiguredMaterialFields(set) {
       </div>
       <label>
         Material part number
-        <input id="material-part-${index}" name="material-part-${index}" class="material-part-input" data-material-index="${index}" autocomplete="off" inputmode="text" value="${escapeHtml(field.materialPartNum || "")}" ${field.isRequired ? "required" : ""}>
+        <input id="material-part-${index}" name="material-part-${index}" class="material-part-input" data-material-index="${index}" autocomplete="off" inputmode="text" value="${escapeHtml(field.materialPartNum || "")}" readonly aria-readonly="true">
       </label>
       <div class="material-lot-field">
         <p class="current-material-lot" data-lot-issued="${Boolean(current?.newLotNum)}" data-material-part-num="${escapeHtml(field.materialPartNum || "")}" data-material-name="${escapeHtml(field.materialName || "")}">Current lot: <strong>${escapeHtml(current?.newLotNum || "Not issued")}</strong></p>
@@ -1645,6 +1707,9 @@ function renderInspectionTools(method) {
 
 function inspectionMeasuringPlaces(plan) {
   if (plan?.characteristicType === "Attribute") return [];
+  if (Number.isInteger(plan?.measurementsPerSample) && plan.measurementsPerSample > 0)
+    return plan.measurementsPerSample > 1 ? Array.from({length:plan.measurementsPerSample}, (_,i)=>`Place ${i+1}`) : [];
+  if (plan?.sampleLayout === "Standard") return [];
   const part = String(plan?.partNum || "");
   const name = normalizedInspectionItemName(plan?.characteristicName);
   const count = Number(plan?.sampleSize);
@@ -1791,6 +1856,12 @@ function removeRedundantMeasurementInstructions(plan, instruction) {
 }
 
 function inspectionSampleQuantityLabel(plan) {
+  if (Number.isInteger(plan?.samplesPerSection) && plan.samplesPerSection > 0 && plan.measurementsPerSample > 0) {
+    const count = plan.samplesPerSection;
+    const section = ["FrontBack", "LowerUpper"].includes(plan.sampleLayout) ? " per section" : "";
+    const places = plan.characteristicType !== "Attribute" && plan.measurementsPerSample > 1 ? ` / ${plan.measurementsPerSample} places per piece` : "";
+    return `Sample size ${count} ${count === 1 ? "piece" : "pieces"}${section}${places}`;
+  }
   const places = inspectionMeasuringPlaces(plan);
   if (places.length > 1) {
     const physical = Number(plan.sampleSize) / places.length;
@@ -1857,7 +1928,7 @@ function physicalSampleQuantity(plan) {
 }
 
 function inspectionEntryCount(plan) {
-  if (plan?.characteristicType === "Attribute" && plan?.sampleLayout === "FrontBack") return 2;
+  if (plan?.characteristicType === "Attribute" && ["FrontBack", "LowerUpper"].includes(plan?.sampleLayout)) return 2;
   return plan?.characteristicType === "Attribute" || isBoxNumberInspectionPlan(plan) ? 1 : Math.max(Number(plan?.sampleSize || 1), 1);
 }
 
@@ -2195,6 +2266,19 @@ function formatCalculatedRemovalValue(value) {
 }
 
 function measurementSampleLabel(plan, sampleIndex) {
+  if (plan?.measurementsPerSample > 0 && ["Standard", "FrontBack", "LowerUpper"].includes(plan.sampleLayout)) {
+    const count = plan.characteristicType === "Attribute" ? (plan.sampleLayout === "Standard" ? 1 : 2) : Number(plan.sampleSize);
+    const sections = plan.sampleLayout === "Standard" ? 1 : 2;
+    const places = plan.characteristicType === "Attribute" ? 1 : plan.measurementsPerSample;
+    const perSection = count / sections;
+    if (sampleIndex >= 0 && sampleIndex < count && Number.isInteger(perSection) && perSection % places === 0) {
+      const labels = plan.sampleLayout === "LowerUpper" ? ["Lower", "Upper"] : ["Front", "Back"];
+      const offset = sampleIndex % perSection;
+      return (sections === 2 ? `${labels[Math.floor(sampleIndex / perSection)]} - ` : "") +
+        `Sample ${Math.floor(offset / places)+1}${places > 1 ? ` - Place ${offset % places+1}` : ""}`;
+    }
+  }
+  if (plan?.sampleLayout === "Standard") return `Sample ${sampleIndex+1}`;
   if (String(plan?.partNum) === "70123" && Number(plan.sampleSize) === 2 && sampleIndex >= 0 && sampleIndex < 2 &&
       ["contact centered on arm", "terminal legs bend"].includes(normalizedInspectionItemName(plan.characteristicName))) {
     return `Sample 1 - Place ${sampleIndex + 1}`;
@@ -3568,7 +3652,7 @@ async function endFailedInspection() {
     return;
   }
 
-  const reason = details.solutionText;
+  const reason = state.activeLock.manualFailedInspection ? details.causeText : details.solutionText;
   $("failInspectionButton").disabled = true;
   $("overrideMessage").textContent = "Ending failed inspection...";
   $("overrideMessage").className = "message";
@@ -4499,6 +4583,14 @@ async function saveMaterialChange(event) {
     return;
   }
 
+  const jobPartMismatch = workJobPartMismatchMessage(jobNum, set.partNum,
+    state.phaseGateHistoryCache?.get(jobNum.toLowerCase()) || []);
+  if (jobPartMismatch) {
+    $("materialMessage").textContent = jobPartMismatch;
+    $("materialMessage").className = "message error";
+    return;
+  }
+
   if (entries.some((entry) => entry.newLotNum.length > MAX_LOT_NUMBER_LENGTH)) {
     $("materialMessage").textContent = `Lot number cannot exceed ${MAX_LOT_NUMBER_LENGTH} characters.`;
     $("materialMessage").className = "message error";
@@ -4507,7 +4599,7 @@ async function saveMaterialChange(event) {
 
   try {
     for (const entry of entries) {
-      await api("/material-changes", {
+      const savedMaterial = await api("/material-changes", {
         method: "POST",
         body: JSON.stringify({
           jobNum,
@@ -4526,7 +4618,8 @@ async function saveMaterialChange(event) {
           clientRecordId: newClientRecordId(),
           submittedAt: new Date().toISOString()
         })
-      })
+      });
+      rememberJobPart(savedMaterial.jobNum, savedMaterial.partNum);
     }
     document.querySelectorAll(".material-lot-input").forEach((input) => {
       input.value = "";
@@ -4775,7 +4868,7 @@ function historyEntryTitle(entry) {
   }
 
   if (entry.entryType === "InspectionFailed") {
-    return `${entry.inspectionPhase || "Inspection"} inspection ${entry.failureNumber || 1} failed`;
+    return `${entry.inspectionPhase || "Inspection"} inspection ${entry.failureNumber || 1} ${entry.manuallyEnded ? "ended by operator" : "failed"}`;
   }
 
   return entry.operatorUserId;
@@ -4848,6 +4941,11 @@ function failedInspectionHistoryText(entry) {
   const counter = entry.machineCounter !== null && entry.machineCounter !== undefined
     ? ` Machine Counter: ${entry.machineCounter}.`
     : "";
+  if (entry.manuallyEnded) {
+    const reason = entry.causeText || entry.reason || entry.noteText || "No reason recorded";
+    const action = entry.solutionText ? ` Action: ${entry.solutionText}.` : "";
+    return `${entry.inspectionPhase || "Inspection"} inspection ${entry.failureNumber || 1} ended by operator. Reason: ${reason}. Signed off by ${historyEntryUser(entry)}.${counter}${operation}${action}`;
+  }
   const count = Array.isArray(entry.measurementIds) ? ` ${entry.measurementIds.length} inspection entries captured.` : "";
   const failureDetail = entry.detail ? ` Failed: ${entry.detail}.` : "";
   const cause = entry.causeCategory || entry.causeText
@@ -6125,7 +6223,7 @@ function renderReviewSummary(rows, container, emptyMessage) {
       <span>${formatStatisticNumber(row.stdDev)}</span>
       <span>${capabilityBadge(row.cpk)}</span>
       <span>${capabilityBadge(row.ppk)}</span>
-      <span>${row.count}${row.outOfSpecCount ? ` / ${row.outOfSpecCount} out of spec included` : ""}</span>`;
+      <span>${row.count}</span>`;
     container.appendChild(item);
   });
 }
@@ -6227,7 +6325,7 @@ function renderReviewMeasurements(measurements, history, dateRange = {}) {
   container.className = "data-table review-measurement-table";
   container.innerHTML = `
     <div class="data-row header">
-      <span>Latest</span><span>Phase</span><span>Inspection Item</span><span>Summary / Details</span><span>Machine</span><span>Operation</span><span>User</span><span></span>
+      <span>Latest</span><span>Operation</span><span>Phase</span><span>Inspection Item</span><span>Summary / Details</span><span>Machine</span><span>User</span><span></span>
     </div>`;
   rows.forEach((row) => {
     if (row.kind === "History") {
@@ -6395,11 +6493,11 @@ function renderReviewMeasurementGroup(container, group) {
   item.className = `data-row review-measurement-group-row ${group.items.some((entry) => entry.isOutOfSpec) ? "measurement-out-spec" : group.items.some((entry) => entry.isWatch) ? "measurement-watch" : group.items.some((entry) => entry.isOutOfControl) ? "measurement-out-control" : ""}`;
   item.innerHTML = `
     <span>${formatDateTime(measurement.timestamp)}</span>
+    <span>${escapeHtml(measurement.processCode)} ${measurement.operationSeq}</span>
     <span>${escapeHtml(measurement.inspectionPhase)}</span>
     <span>${escapeHtml(measurement.characteristicName)}<small>${escapeHtml(measurement.characteristicType === "Attribute" ? "Accept/Reject" : "Measured")}</small></span>
     <span>${escapeHtml(group.summary)}</span>
     <span>${escapeHtml(machines.join(", "))}</span>
-    <span>${escapeHtml(measurement.processCode)} ${measurement.operationSeq}</span>
     <span>${escapeHtml(users.slice(0, 2).join(", "))}${users.length > 2 ? `<small>${users.length - 2} more</small>` : ""}</span>
     <span><button type="button" class="secondary compact-button">Details</button></span>`;
   item.querySelector("button").addEventListener("click", () => toggleReviewMeasurementGroup(container, group.id));
@@ -6419,6 +6517,7 @@ function renderReviewMeasurementDetail(container, groupId, measurement) {
   item.className = `data-row review-measurement-detail-row hidden ${measurement.isOutOfSpec ? "measurement-out-spec" : measurement.isWatch ? "measurement-watch" : measurement.isOutOfControl ? "measurement-out-control" : ""}`;
   item.innerHTML = `
     <span>${formatDateTime(measurement.timestamp)}</span>
+    <span>${escapeHtml(measurement.processCode)} ${measurement.operationSeq}</span>
     <span>
       ${canEditInspectionHistory() ? `<select class="review-measurement-phase">
         <option value="Startup" ${measurement.inspectionPhase === "Startup" ? "selected" : ""}>Startup</option>
@@ -6430,7 +6529,6 @@ function renderReviewMeasurementDetail(container, groupId, measurement) {
     <span>${escapeHtml(measurement.characteristicName)}${measurement.sampleLabel ? `<small>${escapeHtml(measurement.sampleLabel)}</small>` : ""}${measurement.isWatch ? `<small class="status-text warn">Watch: ${escapeHtml(measurement.watchReason)}</small>` : ""}</span>
     <span>${reviewMeasurementValueControl(measurement)}</span>
     <span>${escapeHtml(measurement.resourceId)}${measurement.isOutOfSpec ? ` <strong class="status-text bad">Out of spec</strong>` : measurement.isOutOfControl ? ` <strong class="status-text warn">Out of control</strong>` : ""}</span>
-    <span>${escapeHtml(measurement.processCode)} ${measurement.operationSeq}</span>
     <span>${escapeHtml(measurement.operatorUserId)}${measurement.operatorShift ? ` (${escapeHtml(measurement.operatorShift)})` : ""}</span>
     <span>${canEditInspectionHistory() ? '<button type="button" class="secondary compact-button">Save</button>' : ""}</span>`;
   item.querySelector("button")?.addEventListener("click", () => saveReviewMeasurement(measurement.id, item));
@@ -6468,11 +6566,11 @@ function renderReviewHistoryEvent(container, entry, measurementById = new Map(),
       : "";
   item.innerHTML = `
     <span>${formatDateTime(entry.timestamp)}</span>
-    <span>-</span>
+    <span>${escapeHtml(operationDisplayForLedgerItem(entry) || "-")}</span>
+    <span>${escapeHtml(entry.inspectionPhase || entry.newInspectionPhase || "-")}</span>
     <span>${escapeHtml(historyEntryTitle(entry))}</span>
     <span>${escapeHtml(details || "")}${entry.entryType === "Note" && entry.noteReplies?.length ? renderNoteReplies(entry.noteReplies) : ""}</span>
     <span>${escapeHtml(entry.resourceId || "-")}</span>
-    <span>-</span>
     <span>${escapeHtml(historyEntryUser(entry))}</span>
     <span>${action}</span>`;
   item.querySelector("[data-action='details']")?.addEventListener("click", () => toggleReviewMeasurementGroup(container, completionGroupId));
@@ -6503,13 +6601,13 @@ function renderReviewCompletionMetadataDetail(container, groupId, metadata, comp
   const isMachineCounter = canEditInspectionHistory() && metadata.label === "Machine Counter" && completionEntry.entryType === "PhaseComplete";
   item.innerHTML = `
     <span>${formatDateTime(completionEntry.timestamp)}</span>
-    <span>-</span>
+    <span>${escapeHtml(operationDisplayForLedgerItem(completionEntry) || "-")}</span>
+    <span>${escapeHtml(completionEntry.inspectionPhase || "-")}</span>
     <span>${escapeHtml(metadata.label)}<small>Inspection Data</small></span>
     <span>${isMachineCounter
       ? `<input class="review-machine-counter-value" type="number" min="0" step="1" value="${escapeHtml(metadata.value)}">`
       : escapeHtml(metadata.value)}</span>
     <span>${escapeHtml(completionEntry.resourceId || "-")}</span>
-    <span>${escapeHtml(completionEntry.processCode || "-")}${completionEntry.operationSeq ? ` ${completionEntry.operationSeq}` : ""}</span>
     <span>${escapeHtml(historyEntryUser(completionEntry))}</span>
     <span>${isMachineCounter ? `<button type="button" class="secondary compact-button">Save</button>` : ""}</span>`;
   item.querySelector("button")?.addEventListener("click", () => saveReviewMachineCounter(completionEntry.id, item));
@@ -6532,11 +6630,11 @@ function renderReviewCompletionMaterialDetail(container, groupId, material, comp
   item.className = "data-row review-job-data-detail-row hidden";
   item.innerHTML = `
     <span>${formatDateTime(material.timestamp)}</span>
-    <span>-</span>
+    <span>${escapeHtml(operationDisplayForLedgerItem(completionEntry) || "-")}</span>
+    <span>${escapeHtml(completionEntry.inspectionPhase || "-")}</span>
     <span>${escapeHtml(material.materialName || material.materialPartNum || "Material")}<small>${escapeHtml(material.materialPartNum || "")}${material.materialDescription ? ` - ${escapeHtml(material.materialDescription)}` : ""}</small></span>
     <span>${escapeHtml(material.newLotNum || "-")}</span>
     <span>${escapeHtml(material.resourceId || completionEntry.resourceId || "-")}</span>
-    <span>-</span>
     <span>${escapeHtml(historyEntryUser(material))}</span>
     <span></span>`;
   container.appendChild(item);
@@ -6563,11 +6661,11 @@ function renderReviewJobDataDetail(container, groupId, jobData, completionEntry)
   item.className = "data-row review-job-data-detail-row hidden";
   item.innerHTML = `
     <span>${formatDateTime(jobData.timestamp)}</span>
-    <span>-</span>
+    <span>${escapeHtml(operationDisplayForLedgerItem(completionEntry) || "-")}</span>
+    <span>${escapeHtml(completionEntry.inspectionPhase || "-")}</span>
     <span>${escapeHtml(jobData.tagName || (isMaterialLot ? "Material" : "Job Data"))}<small>${isMaterialLot ? "Material" : "Job Data"}</small></span>
     <span>${escapeHtml(jobData.tagValue || "-")}</span>
     <span>${escapeHtml(jobData.resourceId || completionEntry.resourceId || "-")}</span>
-    <span>-</span>
     <span>${escapeHtml(historyEntryUser(jobData))}</span>
     <span></span>`;
   container.appendChild(item);
@@ -7076,7 +7174,7 @@ function drawReportHeader(ctx, width, points, data, chartType, characteristicNam
   ctx.font = "11px Segoe UI, Arial";
   ctx.fillText(filters, 12, 38);
   if (!stats) return;
-  const summary = `Count ${stats.count}   Min ${formatNumber(stats.min)}   Max ${formatNumber(stats.max)}   Mean ${formatChartNumber(data.mean ?? stats.mean)}   Std Dev ${formatChartNumber(stats.stdDev)}`;
+  const summary = `Count ${stats.count}   Min ${formatNumber(stats.min)}   Max ${formatNumber(stats.max)}   Mean ${formatStatisticNumber(data.mean ?? stats.mean)}   Std Dev ${formatStatisticNumber(stats.stdDev)}`;
   ctx.fillStyle = "#344054";
   ctx.textAlign = "right";
   ctx.fillText(summary, width - 12, 20);
@@ -7678,7 +7776,9 @@ async function importUsersXlsx(event) {
 }
 
 function setupVariableRowTemplate() {
+  // Hidden limit and rule fields preserve saved configuration during unrelated edits.
   return `
+    <div class="setup-variable-header">
     <label class="setup-order-field"><span>Order</span><input class="setup-display-order" type="number" min="1" step="1"></label>
     <label class="setup-name-field"><span>Inspection item</span><input class="setup-characteristic-name" required></label>
     <label class="setup-type-field">
@@ -7690,33 +7790,47 @@ function setupVariableRowTemplate() {
       </select>
     </label>
     <label class="setup-unit-field"><span>Unit</span><input class="setup-unit"></label>
-    <label class="setup-location-field"><span>Requirement / context</span><input class="setup-location"></label>
-    <label class="setup-method-field"><span>Method / tool</span><input class="setup-method"></label>
+    <div class="setup-row-actions">
+      <button type="button" class="secondary setup-icon-button move-variable-up-button" title="Move variable up" aria-label="Move variable up"><img src="/icons/arrow-up.svg" alt="" width="16" height="16"></button>
+      <button type="button" class="secondary setup-icon-button move-variable-down-button" title="Move variable down" aria-label="Move variable down"><img src="/icons/arrow-down.svg" alt="" width="16" height="16"></button>
+      <button type="button" class="secondary setup-icon-button remove-variable-button" title="Remove variable" aria-label="Remove variable"><img src="/icons/trash.svg" alt="" width="16" height="16"></button>
+    </div>
+    </div>
+    <div class="setup-variable-details">
+    <label class="setup-location-field"><span>Requirement / context</span><textarea class="setup-location" rows="2"></textarea></label>
+    <label class="setup-method-field"><span>Method / tool</span><textarea class="setup-method" rows="2"></textarea></label>
+    </div>
+    <div class="setup-variable-settings">
+      <input class="setup-lcl" type="hidden">
+      <input class="setup-ucl" type="hidden">
+      <section class="setup-sampling-fields">
+        <h4>Sampling</h4>
+        <label class="setup-layout-field"><span>Layout</span><select class="setup-sample-layout"><option value="Standard">Standard</option><option value="FrontBack">Front / Back</option><option value="LowerUpper">Upper / Lower</option></select></label>
+        <label class="setup-places-field"><span>Measurements / sample</span><input class="setup-measurements-per-sample" type="number" min="1" step="1" value="1"></label>
+      </section>
+      <section class="setup-spec-fields">
+        <h4>Specification limits</h4>
+        <label class="numeric-setup-field"><span>LSL</span><input class="setup-lsl" type="number" step="any"></label>
+        <label class="numeric-setup-field"><span>Target</span><input class="setup-nominal" type="number" step="any"></label>
+        <label class="numeric-setup-field"><span>USL</span><input class="setup-usl" type="number" step="any"></label>
+      </section>
+    </div>
     <section class="setup-phase-matrix">
       <h4>Phase requirements</h4>
       <div class="setup-phase-grid">
-        <div class="setup-phase-grid-header"><span>Phase</span><span>Use</span><span>Sample</span><span>Frequency type</span><span>Frequency</span><span>First due</span><span>Unit</span><span>Rule</span></div>
-        ${INSPECTION_PHASES.map((phase) => setupPhaseRowTemplate(phase)).join("")}
+        <div class="setup-phase-grid-header"><span>Phase</span><span>Use</span><span>Samples / section</span><span>Sampling summary</span><span>Frequency type</span><span>Frequency</span><span>First due</span><span>Unit</span></div>
+        ${["Setup", ...INSPECTION_PHASES.filter(phase => phase !== "Setup")].map((phase) => setupPhaseRowTemplate(phase)).join("")}
       </div>
-    </section>
-    <label class="numeric-setup-field"><span>Target</span><input class="setup-nominal" type="number" step="any"></label>
-    <label class="numeric-setup-field"><span>LSL</span><input class="setup-lsl" type="number" step="any"></label>
-    <label class="numeric-setup-field"><span>USL</span><input class="setup-usl" type="number" step="any"></label>
-    <label class="numeric-setup-field"><span>LCL</span><input class="setup-lcl" type="number" step="any"></label>
-    <label class="numeric-setup-field"><span>UCL</span><input class="setup-ucl" type="number" step="any"></label>
-    <div class="setup-row-actions">
-      <button type="button" class="secondary compact-button move-variable-up-button">Up</button>
-      <button type="button" class="secondary compact-button move-variable-down-button">Down</button>
-    </div>
-    <button type="button" class="secondary compact-button remove-variable-button">Remove</button>`;
+    </section>`;
 }
 
 function setupPhaseRowTemplate(phase) {
   return `
     <div class="setup-phase-row" data-phase="${escapeHtml(phase)}">
-      <span>${escapeHtml(phase)}</span>
+      <span class="setup-phase-name">${escapeHtml(phase)}</span>
       <input class="setup-phase-required" type="checkbox" aria-label="${escapeHtml(phase)} required">
-      <input class="setup-phase-sample-size" type="number" min="1" aria-label="${escapeHtml(phase)} sample size">
+      <input class="setup-phase-sample-size" type="number" min="1" step="1" aria-label="${escapeHtml(phase)} samples per section">
+      <span class="setup-sampling-total" aria-live="polite"></span>
       <select class="setup-phase-frequency-type" aria-label="${escapeHtml(phase)} frequency type">
         <option value=""></option>
         <option value="Quantity">Quantity</option>
@@ -7726,19 +7840,7 @@ function setupPhaseRowTemplate(phase) {
       <input class="setup-phase-frequency-value" type="number" min="1" aria-label="${escapeHtml(phase)} frequency">
       <input class="setup-phase-first-due-value" type="number" min="1" aria-label="${escapeHtml(phase)} first due">
       <select class="setup-phase-frequency-unit" aria-label="${escapeHtml(phase)} frequency unit"></select>
-      <select class="setup-phase-alert-rule-set" aria-label="${escapeHtml(phase)} drift rule">
-        <option value=""></option>
-        <option value="GlobalDefault">Use Global Default</option>
-        <option value="WesternElectric">Western Electric</option>
-        <option value="NelsonRules">Nelson Rules</option>
-        <option value="Cusum">CUSUM</option>
-        <option value="Ewma">EWMA</option>
-        <option value="MovingAverageTrend">Moving Average Trend</option>
-        <option value="LinearTrendSlope">Linear Trend / Slope</option>
-        <option value="Custom">Custom Rule</option>
-        <option value="SpecLimitOnly">Spec Limit Only</option>
-        <option value="None">No Automatic Rule</option>
-      </select>
+      <input class="setup-phase-alert-rule-set" type="hidden" value="GlobalDefault">
     </div>`;
 }
 
@@ -7805,6 +7907,12 @@ function addSetupVariableRow(values = {}, type = values.characteristicType || ""
   row.querySelector(".setup-unit").value = values.unitOfMeasure || "";
   row.querySelector(".setup-location").value = values.location || "";
   row.querySelector(".setup-method").value = values.inspectionMethod || "";
+  row.querySelector(".setup-sample-layout").value = values.sampleLayout || "Standard";
+  row.querySelector(".setup-measurements-per-sample").value = setupSamplingFromPlan(values).measurementsPerSample;
+  row.dataset.samplingConfigured = String(Boolean(values.measurementsPerSample) || !values.characteristicName);
+  const samplingChanged = () => { row.dataset.samplingConfigured = "true"; updateSetupSamplingPreview(row); };
+  row.querySelector(".setup-sample-layout").addEventListener("change", samplingChanged);
+  row.querySelector(".setup-measurements-per-sample").addEventListener("input", samplingChanged);
   row.querySelector(".setup-nominal").value = values.nominalText ?? values.nominal ?? "";
   row.querySelector(".setup-lsl").value = values.lslText ?? values.lsl ?? "";
   row.querySelector(".setup-usl").value = values.uslText ?? values.usl ?? "";
@@ -7814,20 +7922,23 @@ function addSetupVariableRow(values = {}, type = values.characteristicType || ""
   row.querySelector(".setup-display-order").addEventListener("change", () => moveSetupVariableRowToPosition(row, Number(row.querySelector(".setup-display-order").value)));
   row.querySelectorAll(".setup-phase-row").forEach((phaseRow) => {
     phaseRow.querySelector(".setup-phase-frequency-type").addEventListener("change", () => updatePhaseFrequencyUnits(phaseRow));
+    phaseRow.querySelector(".setup-phase-sample-size").addEventListener("input", samplingChanged);
+    phaseRow.querySelector(".setup-phase-required").addEventListener("change", () => updateSetupSamplingPreview(row));
   });
   populatePhaseRows(row, values.phaseSettings || phaseSettingsFromPlan(values));
   row.querySelector(".remove-variable-button").addEventListener("click", () => {
     const container = row.parentElement;
     if (container?.children.length === 1 && container.id === "setupVariableRows") {
-      row.querySelectorAll("input").forEach((input) => { input.value = ""; });
+      row.querySelectorAll("input, textarea").forEach((input) => { input.value = ""; });
       row.querySelectorAll(".setup-phase-row").forEach((phaseRow) => {
         phaseRow.querySelector(".setup-phase-required").checked = false;
         phaseRow.querySelector(".setup-phase-frequency-type").value = "";
         phaseRow.querySelector(".setup-phase-frequency-value").value = "";
         phaseRow.querySelector(".setup-phase-first-due-value").value = "";
-        phaseRow.querySelector(".setup-phase-alert-rule-set").value = "";
+        phaseRow.querySelector(".setup-phase-alert-rule-set").value = "GlobalDefault";
         updatePhaseFrequencyUnits(phaseRow, "");
       });
+      updateSetupSamplingPreview(row);
       updateSetupVariableOrderInputs();
       return;
     }
@@ -7886,6 +7997,7 @@ function phaseSettingsFromPlan(plan) {
   return [{
     inspectionPhase: plan.inspectionPhase,
     sampleSize: plan.sampleSize,
+    samplesPerSection: setupSamplingFromPlan(plan).samplesPerSection,
     frequencyType: plan.frequencyType,
     frequencyValue: plan.frequencyValue,
     firstDueValue: plan.firstDueValue,
@@ -7900,12 +8012,45 @@ function populatePhaseRows(row, phaseSettings = []) {
     const phase = phaseRow.dataset.phase;
     const setting = byPhase.get(normalizeInspectionPhase(phase));
     phaseRow.querySelector(".setup-phase-required").checked = Boolean(setting);
-    phaseRow.querySelector(".setup-phase-sample-size").value = setting?.sampleSize ?? "";
+    phaseRow.dataset.originalSampleSize = setting?.sampleSize ?? "";
+    phaseRow.querySelector(".setup-phase-sample-size").value = setting?.samplesPerSection ?? "";
     phaseRow.querySelector(".setup-phase-frequency-type").value = setting?.frequencyType || "";
     phaseRow.querySelector(".setup-phase-frequency-value").value = setting?.frequencyValue ?? "";
     phaseRow.querySelector(".setup-phase-first-due-value").value = setting?.firstDueValue ?? "";
-    phaseRow.querySelector(".setup-phase-alert-rule-set").value = setting?.alertRuleSet || "";
+    phaseRow.querySelector(".setup-phase-alert-rule-set").value = setting?.alertRuleSet || "GlobalDefault";
     updatePhaseFrequencyUnits(phaseRow, setting?.frequencyUnit || "");
+  });
+  updateSetupSamplingPreview(row);
+}
+
+function setupSamplingFromPlan(plan) {
+  const layout = plan.sampleLayout || "Standard";
+  const sections = ["FrontBack", "LowerUpper"].includes(layout) ? 2 : 1;
+  const measurementsPerSample = Number(plan.measurementsPerSample) || Math.max(inspectionMeasuringPlaces(plan).length, 1);
+  const physical = plan.physicalSampleSize ?? (plan.characteristicType === "Attribute" ? physicalSampleQuantity(plan) : Number(plan.sampleSize) / measurementsPerSample);
+  const inferred = Number(physical) / sections;
+  return {layout, measurementsPerSample, samplesPerSection: plan.samplesPerSection ?? (Number.isInteger(inferred) && inferred > 0 ? inferred : null)};
+}
+
+function updateSetupSamplingPreview(row) {
+  const layout = row.querySelector(".setup-sample-layout").value;
+  const isAttribute = row.querySelector(".setup-characteristic-type").value === "Attribute";
+  const placesInput = row.querySelector(".setup-measurements-per-sample");
+  if (isAttribute) placesInput.value = "1";
+  placesInput.disabled = isAttribute;
+  const places = Number(placesInput.value);
+  const sections = layout === "Standard" ? 1 : 2;
+  row.querySelectorAll(".setup-phase-row").forEach(phaseRow => {
+    const total = phaseRow.querySelector(".setup-sampling-total");
+    const samples = Number(phaseRow.querySelector(".setup-phase-sample-size").value);
+    const enabled = phaseRow.querySelector(".setup-phase-required").checked;
+    phaseRow.classList.toggle("phase-enabled", enabled);
+    const pieces = sections * samples;
+    const entries = isAttribute ? sections : pieces * places;
+    const sectionSummary = layout === "FrontBack" ? `${samples} Front + ${samples} Back\n`
+      : layout === "LowerUpper" ? `${samples} Upper + ${samples} Lower\n` : "";
+    total.textContent = enabled && Number.isInteger(samples) && samples > 0 && Number.isInteger(places) && places > 0
+      ? `${sectionSummary}${pieces} ${pieces === 1 ? "piece" : "pieces"} total\n${entries} ${isAttribute ? entries === 1 ? "result" : "results" : entries === 1 ? "reading" : "readings"} total` : "-";
   });
 }
 
@@ -7930,6 +8075,7 @@ function updateSetupVariableType(row) {
     lcl.value = "";
     ucl.value = "";
   }
+  updateSetupSamplingPreview(row);
 }
 
 function loadSelectedPartSetup() {
@@ -8265,6 +8411,10 @@ function setupVariableRows() {
     unitOfMeasure: row.querySelector(".setup-unit").value.trim(),
     location: row.querySelector(".setup-location").value.trim(),
     inspectionMethod: row.querySelector(".setup-method").value.trim(),
+    sampling: row.dataset.samplingConfigured === "true" ? {
+      layout: row.querySelector(".setup-sample-layout").value,
+      measurementsPerSample: Number(row.querySelector(".setup-measurements-per-sample").value)
+    } : null,
     phaseSettings: setupPhaseRows(row),
     nominal: row.querySelector(".setup-nominal").value.trim() || null,
     lsl: row.querySelector(".setup-lsl").value.trim() || null,
@@ -8280,7 +8430,12 @@ function setupPhaseRows(row) {
     .map((phaseRow) => ({
       inspectionPhase: phaseRow.dataset.phase,
       isRequired: phaseRow.querySelector(".setup-phase-required").checked,
-      sampleSize: Number(phaseRow.querySelector(".setup-phase-sample-size").value),
+      sampleSize: row.dataset.samplingConfigured === "true"
+        ? (row.querySelector(".setup-characteristic-type").value === "Attribute" ? 1 :
+          Number(phaseRow.querySelector(".setup-phase-sample-size").value) * Number(row.querySelector(".setup-measurements-per-sample").value) *
+          (row.querySelector(".setup-sample-layout").value === "Standard" ? 1 : 2))
+        : Number(phaseRow.dataset.originalSampleSize || phaseRow.querySelector(".setup-phase-sample-size").value),
+      samplesPerSection: Number(phaseRow.querySelector(".setup-phase-sample-size").value),
       frequencyType: phaseRow.querySelector(".setup-phase-frequency-type").value,
       frequencyValue: Number(phaseRow.querySelector(".setup-phase-frequency-value").value),
       firstDueValue: optionalInputNumber(phaseRow.querySelector(".setup-phase-first-due-value")),
@@ -8451,6 +8606,7 @@ async function saveInspectionSetup(event) {
             alertRuleSet: phase.alertRuleSet,
             ...setupVariableEditFields(variable, original, originalPlan),
             sampleSize: phase.sampleSize,
+            ...(variable.sampling ? { sampleLayout: variable.sampling.layout, measurementsPerSample: variable.sampling.measurementsPerSample, samplesPerSection: phase.samplesPerSection } : {}),
             frequencyType: phase.frequencyType,
             frequencyValue: phase.frequencyValue,
             firstDueValue: phase.firstDueValue,
@@ -8495,6 +8651,9 @@ async function saveInspectionSetup(event) {
 function validateVariablePhases(variables) {
   for (const variable of variables) {
     const requiredPhases = variable.phaseSettings.filter((phase) => phase.isRequired);
+    if (variable.sampling && (!Number.isInteger(variable.sampling.measurementsPerSample) || variable.sampling.measurementsPerSample < 1 ||
+        requiredPhases.some(phase => !Number.isInteger(phase.samplesPerSection) || phase.samplesPerSection < 1)))
+      return `${variable.characteristicName} needs positive whole-number samples per section and measurements per sample.`;
     if (!requiredPhases.length) {
       return `${variable.characteristicName || "Inspection item"} needs at least one required phase.`;
     }
@@ -8506,7 +8665,7 @@ function validateVariablePhases(variables) {
       !phase.frequencyUnit ||
       !phase.alertRuleSet);
     if (invalidPhase) {
-      return `${variable.characteristicName} is missing timing or rule settings for ${invalidPhase.inspectionPhase}.`;
+      return `${variable.characteristicName} is missing timing settings for ${invalidPhase.inspectionPhase}.`;
     }
   }
 

@@ -1,6 +1,6 @@
 # SPC-Star SOPs
 
-Updated November 24, 2026.
+Updated December 4, 2026.
 
 The login screen provides Operator, Line Tech, and QA SOPs in English and Spanish. Edit the six Markdown sources in this folder, run `node tools/prepare-sops.mjs`, then run `python tools/export-sops.py --publish-json .tmp/sop-content.json` to update the matching sections in `src/SPCStar.Api/wwwroot/index.html`. Use `--downloads <folder>` to regenerate matching Word copies. Run the SOP web tests to check synchronization and role boundaries.
 
@@ -10,4 +10,4 @@ Keep operator instructions brief and focused on using the software. Do not inclu
 
 Verify setup changes against current approved source documents and confirmed requirements. Preserve exact limits, one-sided specifications, and absent targets; do not invent values. Company source sheets and configuration workbooks stay outside GitHub.
 
-Local SOP edits reach the pilot only through IT's next packaged patch. For the one-script Windows Service update process, see `deploy/IT-SERVER-REFERENCE.md`. Historical patch-verification documents remain historical records, not current operating procedures.
+Local SOP edits reach the pilot only through IT's next packaged update. For the one-script Windows Service update process, see `deploy/IT-SERVER-REFERENCE.md`. Historical verification documents remain historical records, not current operating procedures.

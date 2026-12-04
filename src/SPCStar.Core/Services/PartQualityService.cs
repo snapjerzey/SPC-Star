@@ -140,8 +140,8 @@ public sealed class PartQualityService(ISpcRepository repository)
             failures.Add(new(failure.Id, failure.JobNum, failure.ProcessCode, failure.OperationSeq, failure.InspectionPhase,
                 numbers[failure.Id], failure.ResourceId, failure.FailedByUserId, failure.OperatorShift, failure.FailedAt, failure.MachineCounter,
                 failure.CauseCategory, failure.CauseText, failure.SolutionText, failure.Reason,
-                alert is null ? failure.FailureDetail : $"{alert.CharacteristicName}: {alert.Detail}", keys.ToArray(),
-                bad.Select(item => new QualityReading(item.CharacteristicName, item.Value, GetVariable(item.CharacteristicName, item.ProcessCode, item.OperationSeq).Unit)).ToArray(), failure.FailureDetail));
+                alert is null ? FailedInspectionDescription.RecordedDetail(failure) : $"{alert.CharacteristicName}: {alert.Detail}", keys.ToArray(),
+                bad.Select(item => new QualityReading(item.CharacteristicName, item.Value, GetVariable(item.CharacteristicName, item.ProcessCode, item.OperationSeq).Unit)).ToArray(), FailedInspectionDescription.RecordedDetail(failure)));
         }
         var selectedVariables = variables.Where(pair => Matches(request.CharacteristicName, pair.Value.Name)).ToArray();
         var selectedChecked = selectedVariables.SelectMany(pair => pair.Value.Checked).ToHashSet();

@@ -428,7 +428,7 @@ public sealed class HistoryExportService(ISpcRepository repository)
             var failedCause = repository.FailedInspections
                 .Where(failure => failure.AlertId == alertOverride.AlertId)
                 .OrderByDescending(failure => failure.FailedAt)
-                .Select(failure => string.IsNullOrWhiteSpace(failure.CauseText) ? failure.FailureDetail : failure.CauseText)
+                .Select(failure => string.IsNullOrWhiteSpace(failure.CauseText) ? FailedInspectionDescription.RecordedDetail(failure) : failure.CauseText)
                 .FirstOrDefault(reason => !string.IsNullOrWhiteSpace(reason));
             if (!string.IsNullOrWhiteSpace(failedCause))
             {
@@ -624,7 +624,7 @@ public sealed class HistoryExportService(ISpcRepository repository)
                 failure.JobNum,
                 failure.PartNum,
                 failure.InspectionPhase,
-                $"{failure.InspectionPhase} inspection {inspectionNumbers[failure.Id]} failed",
+                $"{failure.InspectionPhase} inspection {inspectionNumbers[failure.Id]} {(FailedInspectionDescription.IsManualEnd(failure) ? "ended by operator" : "failed")}",
                 failure.MachineCounter.HasValue ? $"Machine Counter: {failure.MachineCounter}" : "",
                 failure.ResourceId,
                 $"{failure.ProcessCode} {failure.OperationSeq}",
@@ -655,6 +655,9 @@ public sealed class HistoryExportService(ISpcRepository repository)
 
     private static string FailedInspectionLedgerDetails(FailedInspection failure)
     {
+        if (FailedInspectionDescription.IsManualEnd(failure))
+            return FailedInspectionDescription.ManualEnd(failure) +
+                (string.IsNullOrWhiteSpace(failure.SolutionText) ? "" : $" Action taken: {failure.SolutionText.Trim()}");
         var details = new List<string>();
         if (!string.IsNullOrWhiteSpace(failure.FailureDetail))
         {

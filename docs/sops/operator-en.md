@@ -1,6 +1,6 @@
 # SPC-Star Operator SOP
 
-Updated November 24, 2026.
+Updated December 4, 2026.
 
 Use this procedure to load a job, record its inspections, correct entry mistakes and report problems.
 
@@ -17,9 +17,9 @@ Use Change password on the sign-in page to change your password: enter your user
 ## 2. Select and load the correct inspection
 
 1. In Inspect, enter Job Number and select the Machine you are running.
-2. Enter or scan Part Number. Part and job suggestions narrow to matching records. If the intended job is absent, check the number with your line tech; do not use a different job.
-3. Select the Operation for the work performed. A separate operation, such as Test Polish, has its own inspections.
-4. Select the required Inspection Phase and click Load.
+2. Enter or scan Part Number. An existing job keeps its assigned part; do not change the part to reuse that job. If the intended job is absent, check the number with your line tech.
+3. Select the Operation for the work performed. Changing operation clears the phase selection. A separate operation, such as Test Polish, has its own inspections.
+4. Select the required Inspection Phase and click Load Inspection. Only applicable phases are offered; Setup is not selected automatically.
 5. Check the job, machine, part, operation and phase above Inspection Items before entering results.
 
 Complete and submit the required initial inspection before moving to the next phase. If SPC-Star blocks a phase, read the message and finish the missing inspection. Setup, Startup, In Process, Coil Change, Spool and End of Spool are not interchangeable. Not every operation uses every phase. Do not select an unrelated phase to bypass a blocked inspection.
@@ -30,7 +30,7 @@ Complete the part-specific fields under Job Data. Click Save Job Data and check 
 
 For drilled needles, save NM Job # on Taperpoint parts or Polisher Job # on Cutting Edge parts once for the job. Do not re-enter an unchanged upstream job number for every inspection. The selected inspection job already identifies the Driller job.
 
-1. In Materials, read every material name, part number and description.
+1. In Materials, read every material name, part number and description. The material part number cannot be edited on the inspection form.
 2. At job start, enter each required lot and select Material issue at job start. Click Save Material Lot.
 3. Check that Current lot shows the saved lot for every required row. Required initial lots must be saved before inspection entry begins.
 4. When material changes, enter the replacement lot in the correct row, select Material change and click Save Material Lot. Check Current lot again.
@@ -41,7 +41,7 @@ Separate rows require separate entries, including internal and supplier lot fiel
 
 Enter the current Machine Counter completely. Read the message directly beside it: it shows whether inspection is due or the next count at which it is due. Press Tab or Enter to continue through the displayed inspection order. Different items can have different frequencies; follow their due messages.
 
-Enter the complete Box # when required. Use Tab or Enter when finished. These are count/identification fields, not dimensions. Do not change a count to force a different inspection schedule.
+Enter the complete Box # or Tote # as a whole number with each applicable inspection. Use Tab or Enter when finished. These identifiers are not dimensions and do not carry forward from the previous inspection. Do not change a count to force a different inspection schedule.
 
 For drilled needles, Serial Number / Box Number is the first inspection item after Machine Counter. Enter the complete number for the box being inspected, then press Tab or Enter. Enter it with each inspection; it is not persistent Job Data.
 
@@ -64,7 +64,7 @@ If a requirement, limit, sample count or phase looks wrong, stop and ask your li
 1. Measure with the listed tool and enter the actual reading, including decimal places and trailing zeros.
 2. If a decimal prefix is provided, complete that reading rather than adding a second prefix. Device-fed fields should receive the full device reading without an added prefix.
 3. A dimension advances after the expected decimals and a one-second pause. Another digit restarts the pause. Tab or Enter finishes the entry when needed, including readings with fewer digits. Check the value before moving on.
-4. For an attribute, inspect the required quantity and select one Accept or Reject for the lot. Any checked piece failing requires Reject. The choice advances to the next entry.
+4. For an attribute, inspect the required quantity and select Accept or Reject in each displayed Result field. If Front/Back or Upper/Lower sections are shown, enter a separate result for each section. Any checked piece failing requires Reject for its section.
 5. Complete every required sample and location. Never copy a reading into another sample unless it is that sample's actual result.
 
 For a keyboard-connected indicator, select the sample field and send the reading. If Connect Gauge appears for a configured serial gauge, click it, choose the assigned device and check the connection status. Use Disconnect when finished. If a reading appears in the wrong field or is joined to an existing prefix, stop and ask for help; do not change device settings yourself.
@@ -80,7 +80,7 @@ Red means a failed reading or rejected attribute. Corrected entries are evaluate
 ## 8. Correct an entry mistake after a lock
 
 1. Read the lock message to identify the item and failed value.
-2. For your own mistaken entry, not an actual bad part, select User Error yourself. Enter your own username and password and click Clear Lock. You do not need Line Tech access to correct your own entry mistake.
+2. For your own mistaken entry, not an actual bad part, select User Error and click Clear Lock. Your signed-in session identifies you; no additional password or Line Tech access is required for your own entry correction.
 3. Correct the reading immediately and continue that same inspection. User Error does not count as a failed inspection.
 
 Do not use User Error to accept a genuinely out-of-spec part. If the lock remains or correction is not possible, read the error and ask your line tech or QA. Do not keep trying to submit against an active lock.
@@ -103,7 +103,7 @@ If the inspection has genuinely failed but no lock is open, the red End Inspecti
 1. Check Machine Counter, Box # when required, saved job data/materials and every required sample.
 2. Click Submit Inspection once and wait for the success confirmation.
 3. Read the submission message. If it shows an error or does not confirm success, stop and notify your line tech or QA.
-4. Start the next inspection only after receiving the success confirmation.
+4. After success, the screen returns to the beginning for a fresh inspection. Read any error on a rejected submission and complete or correct the identified fields before trying again.
 
 Numbering continues for the same job, operation and phase after sign-in on another day. Green fields or readings on screen do not mean the inspection was submitted. If submission fails, follow the message or contact your line tech/QA. Do not create a replacement inspection until you know the first one's status.
 

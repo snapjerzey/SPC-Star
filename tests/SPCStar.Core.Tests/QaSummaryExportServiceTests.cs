@@ -183,6 +183,7 @@ public sealed class QaSummaryExportServiceTests
         repository.Operations.Add(polishOperation);
         repository.Characteristics.Add(polishCharacteristic);
         repository.SpecLimits.Add(new SpecLimit { CharacteristicId = polishCharacteristic.Id, Nominal = 8m, Lsl = 7m, Usl = 9m });
+        repository.InspectionPlans.Add(new InspectionPlan { CharacteristicId = polishCharacteristic.Id, InspectionPhase = "In Process", SampleSize = 1, Nominal = 8m, Lsl = 7m, Usl = 9m, AlertRuleSet = "GlobalDefault" });
 
         var result = new QaSummaryExportService(repository).BuildJobVariableMeans("J100");
 
@@ -210,6 +211,7 @@ public sealed class QaSummaryExportServiceTests
         repository.Operations.Add(polishOperation);
         repository.Characteristics.Add(polishCharacteristic);
         repository.SpecLimits.Add(new SpecLimit { CharacteristicId = polishCharacteristic.Id, Nominal = 8m, Lsl = 7m, Usl = 9m });
+        repository.InspectionPlans.Add(new InspectionPlan { CharacteristicId = polishCharacteristic.Id, InspectionPhase = "In Process", SampleSize = 1, Nominal = 8m, Lsl = 7m, Usl = 9m, AlertRuleSet = "GlobalDefault" });
 
         var result = new QaSummaryExportService(repository).BuildPartCapability("P100");
 
@@ -248,6 +250,7 @@ public sealed class QaSummaryExportServiceTests
         repository.Operations.Add(operation);
         repository.Characteristics.Add(characteristic);
         repository.SpecLimits.Add(new SpecLimit { CharacteristicId = characteristic.Id, Nominal = 5m, Lsl = 4.5m, Usl = 5.5m });
+        repository.InspectionPlans.Add(new InspectionPlan { CharacteristicId = characteristic.Id, InspectionPhase = "In Process", SampleSize = 1, Nominal = 5m, Lsl = 4.5m, Usl = 5.5m, AlertRuleSet = "GlobalDefault" });
         repository.Jobs.Add(new Job { JobNum = "J100", PartNum = "P100" });
         repository.Measurements.AddRange([
             Measurement(4.9m, 0),

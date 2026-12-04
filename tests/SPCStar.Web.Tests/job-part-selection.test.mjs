@@ -16,7 +16,7 @@ function fixture() {
     $: id => fields[id], fillDatalist: (field, rows, valueOf) => { field.values = Array.from(rows, valueOf); },
     refreshOperationChoices: () => {}, refreshMachineDropdowns: () => {}
   });
-  for (const name of ['workJobPartChoices', 'refreshWorkJobPartChoices', 'updateJobFromPart',
+  for (const name of ['workJobPartChoices', 'updateJobPartLock', 'refreshWorkJobPartChoices', 'updateJobFromPart',
     'updatePartFromJob', 'workJobPartMismatchMessage']) {
     const start = source.indexOf(`function ${name}(`);
     vm.runInContext(source.slice(start, source.indexOf('\nfunction ', start + 1)), context);

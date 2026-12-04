@@ -35,6 +35,29 @@ public sealed class SampleWatchServiceTests
 
     private IReadOnlyList<SampleWatchStatusDto> States() => SampleWatchService.Build(repository, request, plan)!;
 
+    [Theory]
+    [InlineData("Overall Width", 1)]
+    [InlineData("Semi Shears to Spring Top", 2)]
+    public void Recombined61033PreservesIndependentLegacySidesAndPlacesWithoutEditingHistory(string name, int places)
+    {
+        var combined = plan with { PartNum = "61033", CharacteristicName = name, SampleLayout = "LowerUpper",
+            SampleSize = 6 * places, SamplesPerSection = 3, MeasurementsPerSample = places };
+        var context = request with { PartNum = "61033", CharacteristicName = name };
+        var lower = Add(.475m, 0, combined);
+        lower.CharacteristicName += " - Lower";
+        lower.SampleLabel = places == 2 ? "Sample 1 - Place 1" : null;
+        var upper = Add(.470m, 3 * places, combined);
+        upper.CharacteristicName += " - Upper";
+        upper.SampleLabel = places == 2 ? "Sample 1 - Place 1" : null;
+        var before = System.Text.Json.JsonSerializer.Serialize(repository.Measurements);
+        var states = SampleWatchService.Build(repository, context, combined)!;
+        Assert.True(states.Single(x => x.Lane == (places == 2 ? "Lower / Place 1" : "Lower")).IsWatch);
+        Assert.False(states.Single(x => x.Lane == (places == 2 ? "Upper / Place 1" : "Upper")).IsWatch);
+        Assert.Equal(2, states.Sum(x => x.SampleCount));
+        Assert.Equal(before, System.Text.Json.JsonSerializer.Serialize(repository.Measurements));
+        Assert.All(SampleWatchService.Build(repository, context with { PartNum = "OTHER" }, combined)!, x => Assert.Equal(0, x.SampleCount));
+    }
+
     [Fact]
     public void TwoMovingBackSamplesRecoverWithinInspection_WithoutBackClearingFront()
     {

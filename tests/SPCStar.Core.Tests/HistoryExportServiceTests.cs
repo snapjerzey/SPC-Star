@@ -10,6 +10,27 @@ namespace SPCStar.Core.Tests;
 public sealed class HistoryExportServiceTests
 {
     [Fact]
+    public void ManualEnd_ExportDescribesOperatorReasonWithoutLegacyVariableList()
+    {
+        var repository = RepositoryWithHistory();
+        var reading = repository.Measurements.First(item => item.JobNum == "J100");
+        repository.FailedInspections.Add(new FailedInspection {
+            JobNum = "J100", PartNum = "P100", ResourceId = "PRESS1", ProcessCode = "MOLD", OperationSeq = 10,
+            InspectionPhase = "In Process", FailedByUserId = "tech", FailedAt = reading.Timestamp,
+            CauseText = "Stopped to replace fixture", SolutionText = "Fixture replaced", FailureDetail = "Diameter: 5",
+            MeasurementIds = { reading.Id }
+        });
+        using var archive = new ZipArchive(new MemoryStream(new HistoryExportService(repository)
+            .ExportLedgerXlsx(new(["P100"], ["J100"], null, null))));
+        XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        var row = XDocument.Parse(ReadZipEntry(archive, "xl/worksheets/sheet2.xml")).Descendants(ns + "row")
+            .Single(row => row.Elements(ns + "c").ElementAtOrDefault(1)?.Value == "Inspection Failed");
+        Assert.Contains("Operator ended the inspection. Reason: Stopped to replace fixture", row.Value);
+        Assert.DoesNotContain("Diameter: 5", row.Value);
+        Assert.DoesNotContain("Failed:", row.Value);
+    }
+
+    [Fact]
     public void LedgerExport_CombinesMachineVariableOperationPhaseShiftAndDates()
     {
         var repository = RepositoryWithHistory();

@@ -146,6 +146,7 @@ public sealed class QaSummaryExportService(ISpcRepository repository)
                         measurement.OperationSeq == plan.OperationSeq &&
                         measurement.CharacteristicName.Equals(plan.Name, StringComparison.OrdinalIgnoreCase))
                     .ToArray()))
+            .OfType<JobVariableMeanRow>()
             .ToArray();
 
         return ServiceResult<IReadOnlyList<JobVariableMeanRow>>.Ok(rows);
@@ -275,10 +276,11 @@ public sealed class QaSummaryExportService(ISpcRepository repository)
                     measurement.ProcessCode.Equals(plan.ProcessCode, StringComparison.OrdinalIgnoreCase) &&
                     measurement.OperationSeq == plan.OperationSeq &&
                     measurement.CharacteristicName.Equals(plan.Name, StringComparison.OrdinalIgnoreCase))
-                .ToArray()));
+                .ToArray()))
+            .OfType<JobVariableMeanRow>();
     }
 
-    private JobVariableMeanRow BuildCapabilityRow(
+    private JobVariableMeanRow? BuildCapabilityRow(
         string jobNum,
         string partNum,
         string processCode,
@@ -301,6 +303,8 @@ public sealed class QaSummaryExportService(ISpcRepository repository)
         var targets = applicablePlans.Select(plan => plan.Nominal).Distinct().ToArray();
         decimal? target = plans.Length == 0 ? nominal : targets.Length == 1 ? targets[0] : null;
         var result = new CapabilityCalculationService(repository).Calculate(measurements,lower,upper);
+        if (result.Count == 0 && !plans.Any(plan => !string.IsNullOrWhiteSpace(plan.InspectionPhase)))
+            return null;
         var measured = characteristicType == CharacteristicType.Variable;
 
         return new JobVariableMeanRow(

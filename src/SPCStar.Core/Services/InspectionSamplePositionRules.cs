@@ -8,9 +8,9 @@ public static class InspectionSamplePositionRules
 
     public static bool MatchesSavedName(string part, string current, string saved) =>
         saved.Equals(current, StringComparison.OrdinalIgnoreCase) ||
-        part == "61033" && current.Equals("Semi Shears to Spring Top", StringComparison.OrdinalIgnoreCase) &&
-        (saved.Equals("Semi Shears to Spring Top - Lower", StringComparison.OrdinalIgnoreCase) ||
-         saved.Equals("Semi Shears to Spring Top - Upper", StringComparison.OrdinalIgnoreCase));
+        part == "61033" &&
+        (saved.Equals(current + " - Lower", StringComparison.OrdinalIgnoreCase) ||
+         saved.Equals(current + " - Upper", StringComparison.OrdinalIgnoreCase));
 
     private static readonly HashSet<string> Checks = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -24,8 +24,21 @@ public static class InspectionSamplePositionRules
         phase is "Setup" or "Startup" or "In Process";
 
     public static string? CreateLabel(string part, string name, string phase, int count, int? index, string? sampleLayout = null,
-        string? productGroup = null)
+        string? productGroup = null, int? measurementsPerSample = null)
     {
+        if (measurementsPerSample is > 0 && sampleLayout is "Standard" or "FrontBack" or "LowerUpper" &&
+            index is int configuredIndex && configuredIndex >= 0 && configuredIndex < count)
+        {
+            var sections = IsGroupedLayout(sampleLayout) ? 2 : 1;
+            var perSection = count / sections;
+            if (count % sections != 0 || perSection % measurementsPerSample.Value != 0) return null;
+            var offset = configuredIndex % perSection;
+            var section = sampleLayout == "FrontBack" ? configuredIndex < perSection ? "Front" : "Back" :
+                sampleLayout == "LowerUpper" ? configuredIndex < perSection ? "Lower" : "Upper" : null;
+            return (section is null ? "" : section + " - ") + $"Sample {offset / measurementsPerSample.Value + 1}" +
+                (measurementsPerSample > 1 ? $" - Place {offset % measurementsPerSample.Value + 1}" : "");
+        }
+        if (sampleLayout == "Standard") return null;
         if (index is int pairedIndex && pairedIndex >= 0 && pairedIndex < count)
         {
             if (part == "61033" && count == 6 &&

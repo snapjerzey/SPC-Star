@@ -1,6 +1,6 @@
 # SPC-Star SOP del técnico de línea
 
-Actualizado el 24 de noviembre de 2026.
+Actualizado el 4 de diciembre de 2026.
 
 ## 1. Entrar e identificar el trabajo
 
@@ -11,7 +11,7 @@ Use el SOP del operador para el procedimiento completo. El técnico puede inspec
 ## 2. Comprobar el trabajo
 
 1. Confirme Job Number, Machine, Part Number, Operation e Inspection Phase según el trabajo asignado.
-2. Pulse Load y compruebe el contexto sobre Inspection Items. Cada operación tiene sus propios requisitos.
+2. Seleccione una fase aplicable y pulse Load Inspection. Cambiar Operation borra la fase en vez de elegir Setup. Revise el contexto sobre Inspection Items; un trabajo existente conserva su pieza asignada.
 3. Confirme el envío de la inspección inicial antes de avanzar de fase. Lea el bloqueo de fase en vez de evitarlo.
 4. Solicite a QA revisar inspecciones o fallas anteriores cuando esos registros sean necesarios para investigar.
 
@@ -23,13 +23,13 @@ Revise datos requeridos y confirmación de Save Job Data. Compare Wire Shipment 
 
 Las piezas Taperpoint perforadas conservan NM Job #; las Cutting Edge perforadas conservan Polisher Job #. Guarde ese número una vez y actualícelo solo cuando cambie. El trabajo seleccionado identifica el trabajo de perforado.
 
-Revise cada fila y Current lot. Los lotes iniciales requeridos se guardan con Material issue at job start antes de inspeccionar. Para reemplazos, seleccione Material change, introduzca el lote en su fila y Save Material Lot. Compruebe Current lot después.
+Revise cada fila y Current lot. El número de material no se puede editar en la inspección. Los lotes iniciales requeridos se guardan con Material issue at job start antes de inspeccionar. Para reemplazos, seleccione Material change, introduzca el lote en su fila y Save Material Lot. Compruebe Current lot después.
 
 Filas separadas representan materiales o identidades de lote distintas aunque coincida el número de pieza. No combine lotes internos/de proveedor ni suponga que una fila cubre otra. Solicite a QA corregir un lote guardado incorrecto; no invente otra entrega para ocultarlo.
 
 ## 4. Ayudar con mediciones
 
-Revise Machine Counter y su mensaje de vencimiento. Los elementos pueden tener frecuencias distintas. Tab/Enter sigue el orden mostrado. Introduzca Box # completo cuando corresponda; no modifique conteos para forzar inspecciones.
+Revise Machine Counter y su mensaje de vencimiento. Los elementos pueden tener frecuencias distintas. Tab/Enter sigue el orden mostrado. Introduzca Box # o Tote # completo como número entero en cada inspección aplicable; no se conserva de la anterior. No modifique conteos para forzar inspecciones.
 
 En agujas perforadas, Serial Number / Box Number es el primer elemento después de Machine Counter, no un campo Job Data. Introduzca el número completo con cada inspección. El operador puede usar Edit Machine Count en el aviso de su propia inspección completada/fallida en Job History de esta pantalla, introducir el conteo y motivo y pulsar Save Count. Solo cambia el conteo y queda registrada la corrección.
 
@@ -37,7 +37,7 @@ Use el contador real de la máquina; puede comenzar en cualquier número y no de
 
 Siga orden, herramienta, unidades, límites y etiquetas de muestra/posición. Introduzca la lectura real con ceros finales. El avance automático espera un segundo después de los decimales esperados; otro dígito reinicia la pausa. Tab/Enter termina la entrada. Box # no tiene un número fijo de dígitos y termina con Tab/Enter.
 
-Los atributos usan un Accept/Reject por lote, pero se revisa toda la muestra requerida. Cualquier pieza fallida requiere Reject.
+Los atributos usan Accept/Reject en cada campo Result, por separado para Front/Back o Upper/Lower. Se revisa toda la muestra física requerida; una pieza fallida requiere Reject en su sección.
 
 Para indicadores, seleccione el campo antes de transmitir y compruebe la lectura completa sin prefijo añadido. Connect Gauge corresponde a medidores seriales configurados; seleccione el dispositivo y revise estado. Pida a QA revisar el perfil si el formato es incorrecto. No adivine velocidad serial ni reduzca precisión para continuar.
 
@@ -51,7 +51,7 @@ Rojo identifica lectura fallida o atributo rechazado. El bloqueo indica elemento
 
 ## 6. Liberar solamente un error de entrada
 
-1. Para un error propio, el operador selecciona User Error, introduce sus credenciales y pulsa Clear Lock. No necesita acceso Line Tech para corregir su entrada.
+1. Para un error propio, el operador selecciona User Error y pulsa Clear Lock. Su sesión lo identifica; no necesita otra contraseña ni acceso Line Tech para corregir su propia entrada.
 2. Ayude si necesita confirmar la medición. Line Tech o QA autorizado puede liberar el error de otro usuario con sus propias credenciales.
 3. User Error no requiere Cause details ni Action taken.
 4. El operador corrige inmediatamente, comprueba el nuevo estado y continúa la misma inspección.

@@ -64,7 +64,8 @@ public static class XlsxImportSupport
     private static void PreserveSpecPrecision(ZipArchive archive, XElement[] sheetRows, Dictionary<int, string>[] rows)
     {
         var specColumns = rows[0].Where(cell =>
-            Regex.Replace(cell.Value, "[\\s_]", "").ToLowerInvariant() is "lsl" or "usl" or "lowerspec" or "upperspec" or "target" or "nominal")
+            Regex.IsMatch(Regex.Replace(cell.Value, "[\\s_]", ""),
+                "^(startup|setup|inprocess|coilchange|spool|endofspool)?(lsl|usl|lowerspec|upperspec|target|nominal)$", RegexOptions.IgnoreCase))
             .Select(cell => cell.Key).ToHashSet();
         if (specColumns.Count == 0 || archive.GetEntry("xl/styles.xml") is not { } entry) return;
         using var stream = entry.Open();

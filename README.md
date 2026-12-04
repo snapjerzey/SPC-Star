@@ -2,7 +2,7 @@
 
 Internal SPC platform for manufacturing inspection, drift detection, lock overrides, material traceability, job handoff notes, setup management, and QA exports.
 
-Current software version: **1.4.8**. Company databases, setup workbooks, source-sheet
+Current software version: **1.4.10**. See [release notes](docs/update-1.4.10.md). Company databases, setup workbooks, source-sheet
 exports, certificate templates and private audit fixtures are not distributed in
 this repository. See [GitHub Data Boundary](docs/github-data-boundary.md).
 
@@ -13,7 +13,7 @@ This repository currently contains a working local browser/tablet-first SPC appl
 - Core domain models for users, roles, permissions, setup data, jobs, inspection measurements, job notes, alerts, overrides, material traceability, and exports.
 - SQLite-backed local server database with JSON fallback/import for existing development data.
 - Standard Excel/CSV setup import with row types for job data, materials, measured variables, and accept/reject attributes.
-- Manual setup screens for parts, operations, part-specific job data fields, measured variables, accept/reject attributes, sample size, and frequency.
+- Manual setup screens for parts, operations, persistent job data, materials, variables, attributes, sampling layout, measurements per sample, phase samples per section, and frequency.
 - Machine setup screen for adding and maintaining the machine list operators choose from at job start.
 - Machine workbook import using a sheet named `SPC-Star Machine Import` with `Machine ID` and `Description` columns.
 - User management screens for operators, line techs, QA, admins, and System Manager access, including shift assignment, add/edit/delete, password reset, and last-admin/System Manager protection.
@@ -23,15 +23,17 @@ This repository currently contains a working local browser/tablet-first SPC appl
 - Persistent job tag storage for part-specific context fields that will be driven by inspection setup.
 - Part-specific material requirements from setup/import, with lot entry on the inspection screen.
 - Ordered inspection-item entry for measured variables and accept/reject attributes, with inactive phase items removed from the operator view.
-- Accept/Reject inspection support for lot-level attribute disposition.
+- Accept/Reject inspection support with separate results for configured sections, while retaining the required physical sample quantities.
 - Job capability and inspection Trend use saved readings across phases and machines for the same job, operation and variable.
 - Cp/Cpk use within-inspection variation; Pp/Ppk use overall variation. Capability indices do not use global pass/fail thresholds.
 - Trend charts distinguish normal, WATCH and failed measurements. Data charts support shared reporting filters.
-- Drift rules support a global default and inspection-item overrides, with configurable custom trend, near-limit and recovery conditions.
+- Rules are maintained globally in Setup > Rules. Legacy inspection-item rule overrides remain supported by the data model/import, but are not offered in variable setup.
 - Western Electric, Nelson-style trend, CUSUM, EWMA, moving average trend, linear trend/slope, custom default, spec-limit-only, and no-automatic-rule options.
 - Full lock enforcement for out-of-spec measured values and rejected attributes. Process drift is shown as a warning beside the inspection variable instead of locking the operator out.
-- Operators can clear their own User Error with their credentials. Genuine Machine, Tooling or Material failures require authorized signoff and End Failed Inspection; those categories cannot clear a lock.
-- Failed inspections permit an immediate repeat at the current counter. Quantity frequencies stack from the actual run's starting counter rather than zero, without sliding after late or extra inspections.
+- Signed-in operators can clear their own User Error without entering a password again. Assisting another user requires authorized credentials. Genuine Machine, Tooling or Material failures require authorized signoff and End Failed Inspection; those categories cannot clear a lock.
+- Failed inspections permit an immediate repeat at the current counter. Quantity frequencies stack from the actual run's starting counter rather than zero. Each measured variable's next interval uses its actual completed inspection counter; checks not measured keep their own due points.
+- Existing jobs retain their assigned part. Changing operation clears the phase selection until an applicable phase is chosen; it does not automatically select Setup.
+- Box/Tote/Serial fields are whole-number inspection entries, required again for each applicable inspection. Persistent upstream job data and saved material lots are separate.
 - Material lot change logging for job/resource traceability.
 - Timestamped job notes retain their original authors. QA can review and respond in Admin > Notes; operators see replies in inspection-side Job History when it reloads.
 - Data contains Ledger, Part Quality, Charts, Top Issues and certificate functions. The reporting tabs share Part, Job, Operation, Phase, Machine, Shift, Variable, From and To filters.
@@ -112,10 +114,10 @@ Primary readable columns:
 
 - Job data rows use `Job Data Field`, `Required`, and `Sort Order`.
 - Material rows use `Material Name`, `Material Part Number`, `Material Description`, `Required`, and `Sort Order`.
-- Box, serial, spool, and other inspection-context fields should stay in `Job Data Field` so they display with the completed inspection in History > Ledger.
+- Use inspection-variable rows for Box/Tote/Serial identifiers that must be entered for each inspection. Use `Job Data Field` for persistent context such as an upstream job number, wire shipment or spool identifier. See [Sampling Workbook Fields](docs/sampling-workbook-fields.md) for section layouts and physical quantities.
 - Bimetal lot, raw material lot, and other material lot traceability fields should be entered as Material rows, not Job Data rows. Use `Material Name`, `Material Part Number`, and `Material Description`; operators enter the actual lot number in the Materials section during inspection.
-- Variable rows use `Variable Name`, `Operation`, `Unit`, `Location`, `Inspection Method`, `Target`, `Lower Spec`, `Upper Spec`, optional control limits, sample/frequency columns, and drift rule.
-- Attribute rows use `Attribute Name`, `Operation`, `Location`, `Inspection Method`, sample/frequency columns, and drift rule.
+- Variable rows use `Variable Name`, `Operation`, `Unit`, `Location`, `Inspection Method`, `Target`, `Lower Spec`, `Upper Spec`, and sample/frequency columns. Legacy control-limit and drift-rule columns remain import-compatible; variable setup does not expose those controls.
+- Attribute rows use `Attribute Name`, `Operation`, `Location`, `Inspection Method`, and sample/frequency columns.
 - Universal inspection rows can use phase-specific columns such as `Startup Required`, `Startup Sample Size`, `Setup Required`, `Setup Sample Size`, `In Process Required`, `In Process Sample Size`, `CoilChange Required`, `CoilChange Sample Size`, `Spool Required`, `Spool Sample Size`, `End of Spool Required`, and `End of Spool Sample Size`.
 - Quantity-based phases can also use optional `First Due` columns, such as `In Process First Due`. `Frequency` means the repeat interval. `First Due` is only needed when the first inspection happens at a different count than the repeat interval, for example first due at 5000 parts and then every 10000 parts after that.
 - `Attribute/Variable`, `Tool Used`, `ParameterSeq`, and other standardized inspection-sheet conversion headers are accepted for bulk import workflows.
@@ -238,9 +240,9 @@ Backup file naming uses the format `MMDDYY Backup HHMM.db`, for example `081226 
 
 Manual backup workflow:
 
-1. Open `Setup > Archive`.
+1. Open `Admin > Archive` as a System Manager.
 2. Use the `Database Backup` section.
-3. Enter Archon credentials.
+3. Enter your System Manager credentials.
 4. Click `Create Backup`.
 
 The manual backup button creates a full SQLite database backup and provides the backup path and a download link.
@@ -255,9 +257,9 @@ Server installs also create a daily scheduled backup task named `SPC-Star Daily 
 
 Restore approach:
 
-1. Open `Setup > Archive`.
+1. Open `Admin > Archive` as a System Manager.
 2. Use `Database Test / Restore`.
-3. Enter Archon credentials.
+3. Enter your System Manager credentials.
 4. Type `RESTORE`.
 5. Click `Restore Latest Backup`.
 
@@ -275,14 +277,14 @@ Restore testing:
 
 ## Archive Process
 
-SPC-Star includes a System Manager-only `Setup > Archive` tab for long-term record retention and live database cleanup.
+SPC-Star includes a System Manager-only `Admin > Archive` tab for long-term record retention and live database cleanup.
 
 Archive workflow:
 
-1. Open `Setup > Archive`.
+1. Open `Admin > Archive`.
 2. Select a cutoff date. Records before that date are eligible for archive.
 3. Click `Preview Archive` to review the record counts.
-4. Enter Archon/System Manager credentials.
+4. Enter your System Manager credentials.
 5. Type `ARCHIVE` to confirm.
 6. Click `Create Archive`.
 
@@ -309,19 +311,17 @@ Archive is blocked if active locks exist before the selected cutoff date. Those 
 - Excel setup import is now supported. Upload workbooks with a sheet named `SPC-Star Import`; CSV import remains available as a fallback.
 - User permissions workbook import is supported with a sheet named `SPC-Star User Import`. Columns include `UserName`, `TemporaryPassword`, `Role`, optional `Shift`, and one product-group access column per product group.
 - Machine workbook import is supported with a sheet named `SPC-Star Machine Import`.
-- Current development data has included Schneider, Ethicon Cutting Edge - Needles, Ethicon Cutting Edge - Drilled, Ethicon Taperpoint - Needles, Ethicon Taperpoint - Drilled, Everpoint, and Ethalloy/Cardio inspection-family imports.
-- Product group names have been standardized around customer/family names such as Schneider, Ethicon Cutting Edge - Needles, Ethicon Cutting Edge - Drilled, Ethicon Taperpoint - Needles, and Ethicon Taperpoint - Drilled.
+- Company configuration and operating records belong to each installed instance, not this source repository. A GitHub checkout does not reproduce an existing installation's parts, inspection plans, users, machines or history.
 
 ## Current Gaps / Next Work
 
-- Continue production-floor pilot testing and collect feedback for the next patch package.
-- Keep the IT patch/update handoff simple: backup current data, replace app files, preserve `C:\Program Files\SPCstar\data`, refresh the Windows Service, verify `/health`, and test login/inspection entry.
+- Continue production-floor pilot testing and collect feedback for the next update.
+- Use the established packaged `UPDATE-SPCSTAR.ps1`: back up the current application/database/sessions, replace application files, import the bundled approved workbook while stopped, restart the Windows Service and verify `/health`. Preserve users, passwords, permissions, machines and operating history. Do not manually import the workbook again.
 - Continue validating loaded inspection plans against source sheets when new part feedback is found.
 - Production database backup/restore drill and internal user/session hardening.
 - Fully relational EF Core/SQL Server storage if the pilot requires a separate database engine.
 - Full offline queue UI with conflict handling.
-- Custom drift-rule editor for admin-defined thresholds and warning behavior.
-- Box-level traceability once the required production count/source logic is defined.
+- The previously accepted completed-reading retry/edit-audit limitation remains deferred; see the current release notes.
 - WebHID/custom binary device profiles once the actual gauge models and report formats are known.
 - Deeper History search/refinement for cross-job note text, machine issue trends, material event trends, full shift-based report cards, MES/OEE correlation, and saved QA report views.
 

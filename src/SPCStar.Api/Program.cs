@@ -615,6 +615,13 @@ app.MapPatch("/jobs/{jobNum}/inspections/{inspectionId:guid}/machine-counter", (
         target: new(request.IsFailed ? "FailedMachineCounter" : "MachineCounter", inspectionId), reason: request.Reason);
 });
 
+app.MapPost("/jobs/{jobNum}/load", (string jobNum, LoadJobRequest request, SetupWriteEndpoint writes) =>
+    writes.RunOperational(jobNum, staged =>
+    {
+        var result = new JobLoadService(staged).Load(jobNum, request);
+        return result.Succeeded ? Results.Ok(result.Value) : Results.BadRequest(new { errors = result.Errors });
+    }));
+
 app.MapPost("/jobs/{jobNum}/tags", (string jobNum, SaveJobTagsRequest request, SetupWriteEndpoint writes) =>
 {
     return writes.RunOperational(jobNum, staged =>

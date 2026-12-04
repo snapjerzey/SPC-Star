@@ -1,4 +1,4 @@
-const CACHE_NAME = "spc-star-shell-v148-network-only";
+const CACHE_NAME = "spc-star-shell-v1410-network-only";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

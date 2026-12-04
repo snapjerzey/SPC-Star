@@ -7,6 +7,14 @@ namespace SPCStar.Core.Tests;
 
 public sealed class MaterialChangeLogServiceTests
 {
+    private static InMemorySpcRepository ConfiguredRepository()
+    {
+        var repository = new InMemorySpcRepository();
+        var part = new Part { PartNum = "P100", Description = "Test part" };
+        repository.Parts.Add(part);
+        repository.PartMaterialFields.Add(new() { PartId = part.Id, MaterialName = "Resin", MaterialPartNum = "RESIN-A" });
+        return repository;
+    }
     [Fact]
     public void Record_RequiresTraceabilityFields()
     {
@@ -31,7 +39,7 @@ public sealed class MaterialChangeLogServiceTests
     [Fact]
     public void Record_StoresMaterialLotChange()
     {
-        var repository = new InMemorySpcRepository();
+        var repository = ConfiguredRepository();
         var service = new MaterialChangeLogService(repository);
 
         var result = service.Record(new MaterialChangeLogEntry(
@@ -54,7 +62,7 @@ public sealed class MaterialChangeLogServiceTests
     [Fact]
     public void Record_AllowsNewLotWithoutPreviousLot()
     {
-        var repository = new InMemorySpcRepository();
+        var repository = ConfiguredRepository();
         var service = new MaterialChangeLogService(repository);
 
         var result = service.Record(new MaterialChangeLogEntry(
@@ -77,7 +85,7 @@ public sealed class MaterialChangeLogServiceTests
     [Fact]
     public void Record_ReturnsExistingMaterialChange_WhenOfflineRecordIsRetried()
     {
-        var repository = new InMemorySpcRepository();
+        var repository = ConfiguredRepository();
         var service = new MaterialChangeLogService(repository);
         var entry = new MaterialChangeLogEntry(
             "J100",
@@ -129,7 +137,7 @@ public sealed class MaterialChangeLogServiceTests
     [Fact]
     public void UpdateLot_ChangesLotAndAddsTraceabilityNote()
     {
-        var repository = new InMemorySpcRepository();
+        var repository = ConfiguredRepository();
         var god = new Role { Name = RoleNames.GOD };
         god.Permissions.Add(PermissionNames.CanUseGodMode);
         repository.Roles.Add(god);

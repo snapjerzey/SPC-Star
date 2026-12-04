@@ -7,7 +7,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/spc-star-mark.svg" type="image/svg+xml">
   <meta name="theme-color" content="#0f766e">
-  <link rel="stylesheet" href="/styles.css?v=1.4.8">
+  <link rel="stylesheet" href="/styles.css?v=1.4.10">
 </head>
 <body class="login-active">
   <main class="shell">
@@ -136,7 +136,7 @@
                 <option value="">Select part and operation</option>
               </select>
             </label>
-            <button type="submit">Load</button>
+            <button id="loadInspectionButton" type="submit">Load Inspection</button>
           </form>
 
           <hr id="tagsDivider" class="hidden">
@@ -286,7 +286,6 @@
           <div class="panel-heading horizontal">
             <div>
               <h2>Part Inspection Setup</h2>
-              <p>Create one inspection item list, then choose the phases, sample sizes, frequencies, and drift rules for each item.</p>
             </div>
           </div>
           <form id="partsImportForm" class="stacked-form compact-form">
@@ -1129,7 +1128,7 @@
         <button id="sopSpanishButton" type="button" class="compact-button sop-language-button">Español</button>
       </div>
       <div id="sopEnglishBody" class="sop-body">
-<p>Updated November 24, 2026.</p>
+<p>Updated December 4, 2026.</p>
 <p>Use this procedure to load a job, record its inspections, correct entry mistakes and report problems.</p>
 <h3>1. Open SPC-Star and sign in</h3>
 <p>Open the SPC-Star address provided for your work area. The sign-in page has Operator SOP, Line Tech SOP and QA SOP buttons. Select English or Spanish in the open SOP.</p>
@@ -1142,9 +1141,9 @@
 <h3>2. Select and load the correct inspection</h3>
 <ol>
 <li>In Inspect, enter Job Number and select the Machine you are running.</li>
-<li>Enter or scan Part Number. Part and job suggestions narrow to matching records. If the intended job is absent, check the number with your line tech; do not use a different job.</li>
-<li>Select the Operation for the work performed. A separate operation, such as Test Polish, has its own inspections.</li>
-<li>Select the required Inspection Phase and click Load.</li>
+<li>Enter or scan Part Number. An existing job keeps its assigned part; do not change the part to reuse that job. If the intended job is absent, check the number with your line tech.</li>
+<li>Select the Operation for the work performed. Changing operation clears the phase selection. A separate operation, such as Test Polish, has its own inspections.</li>
+<li>Select the required Inspection Phase and click Load Inspection. Only applicable phases are offered; Setup is not selected automatically.</li>
 <li>Check the job, machine, part, operation and phase above Inspection Items before entering results.</li>
 </ol>
 <p>Complete and submit the required initial inspection before moving to the next phase. If SPC-Star blocks a phase, read the message and finish the missing inspection. Setup, Startup, In Process, Coil Change, Spool and End of Spool are not interchangeable. Not every operation uses every phase. Do not select an unrelated phase to bypass a blocked inspection.</p>
@@ -1152,7 +1151,7 @@
 <p>Complete the part-specific fields under Job Data. Click Save Job Data and check the confirmation. For Wire Shipment Number, compare the number with the material identification before saving. Job data remains across phases and later sign-ins until changed and saved.</p>
 <p>For drilled needles, save NM Job # on Taperpoint parts or Polisher Job # on Cutting Edge parts once for the job. Do not re-enter an unchanged upstream job number for every inspection. The selected inspection job already identifies the Driller job.</p>
 <ol>
-<li>In Materials, read every material name, part number and description.</li>
+<li>In Materials, read every material name, part number and description. The material part number cannot be edited on the inspection form.</li>
 <li>At job start, enter each required lot and select Material issue at job start. Click Save Material Lot.</li>
 <li>Check that Current lot shows the saved lot for every required row. Required initial lots must be saved before inspection entry begins.</li>
 <li>When material changes, enter the replacement lot in the correct row, select Material change and click Save Material Lot. Check Current lot again.</li>
@@ -1160,7 +1159,7 @@
 <p>Separate rows require separate entries, including internal and supplier lot fields for the same part. Saved lots remain valid across phases and sign-ins until replaced. Do not reissue unchanged lots for every inspection. Ask your line tech or QA to arrange a recorded correction if a saved lot is wrong.</p>
 <h3>4. Enter Machine Counter and Box</h3>
 <p>Enter the current Machine Counter completely. Read the message directly beside it: it shows whether inspection is due or the next count at which it is due. Press Tab or Enter to continue through the displayed inspection order. Different items can have different frequencies; follow their due messages.</p>
-<p>Enter the complete Box # when required. Use Tab or Enter when finished. These are count/identification fields, not dimensions. Do not change a count to force a different inspection schedule.</p>
+<p>Enter the complete Box # or Tote # as a whole number with each applicable inspection. Use Tab or Enter when finished. These identifiers are not dimensions and do not carry forward from the previous inspection. Do not change a count to force a different inspection schedule.</p>
 <p>For drilled needles, Serial Number / Box Number is the first inspection item after Machine Counter. Enter the complete number for the box being inspected, then press Tab or Enter. Enter it with each inspection; it is not persistent Job Data.</p>
 <p>To correct a wrong Machine Counter on your own completed or failed inspection, find its notice in this screen&#39;s Job History and click Edit Machine Count. Enter the correct count and a reason, then Save Count. Keep the count in order with other inspections. Measurements and the inspection result do not change.</p>
 <p>Use the machine&#39;s actual counter, not a count starting at zero for the job. A job can begin at any number. Counts must not go backward. After a tooling changeover, perform the required Setup and Startup before resuming In Process.</p>
@@ -1174,7 +1173,7 @@
 <li>Measure with the listed tool and enter the actual reading, including decimal places and trailing zeros.</li>
 <li>If a decimal prefix is provided, complete that reading rather than adding a second prefix. Device-fed fields should receive the full device reading without an added prefix.</li>
 <li>A dimension advances after the expected decimals and a one-second pause. Another digit restarts the pause. Tab or Enter finishes the entry when needed, including readings with fewer digits. Check the value before moving on.</li>
-<li>For an attribute, inspect the required quantity and select one Accept or Reject for the lot. Any checked piece failing requires Reject. The choice advances to the next entry.</li>
+<li>For an attribute, inspect the required quantity and select Accept or Reject in each displayed Result field. If Front/Back or Upper/Lower sections are shown, enter a separate result for each section. Any checked piece failing requires Reject for its section.</li>
 <li>Complete every required sample and location. Never copy a reading into another sample unless it is that sample&#39;s actual result.</li>
 </ol>
 <p>For a keyboard-connected indicator, select the sample field and send the reading. If Connect Gauge appears for a configured serial gauge, click it, choose the assigned device and check the connection status. Use Disconnect when finished. If a reading appears in the wrong field or is joined to an existing prefix, stop and ask for help; do not change device settings yourself.</p>
@@ -1185,7 +1184,7 @@
 <h3>8. Correct an entry mistake after a lock</h3>
 <ol>
 <li>Read the lock message to identify the item and failed value.</li>
-<li>For your own mistaken entry, not an actual bad part, select User Error yourself. Enter your own username and password and click Clear Lock. You do not need Line Tech access to correct your own entry mistake.</li>
+<li>For your own mistaken entry, not an actual bad part, select User Error and click Clear Lock. Your signed-in session identifies you; no additional password or Line Tech access is required for your own entry correction.</li>
 <li>Correct the reading immediately and continue that same inspection. User Error does not count as a failed inspection.</li>
 </ol>
 <p>Do not use User Error to accept a genuinely out-of-spec part. If the lock remains or correction is not possible, read the error and ask your line tech or QA. Do not keep trying to submit against an active lock.</p>
@@ -1204,7 +1203,7 @@
 <li>Check Machine Counter, Box # when required, saved job data/materials and every required sample.</li>
 <li>Click Submit Inspection once and wait for the success confirmation.</li>
 <li>Read the submission message. If it shows an error or does not confirm success, stop and notify your line tech or QA.</li>
-<li>Start the next inspection only after receiving the success confirmation.</li>
+<li>After success, the screen returns to the beginning for a fresh inspection. Read any error on a rejected submission and complete or correct the identified fields before trying again.</li>
 </ol>
 <p>Numbering continues for the same job, operation and phase after sign-in on another day. Green fields or readings on screen do not mean the inspection was submitted. If submission fails, follow the message or contact your line tech/QA. Do not create a replacement inspection until you know the first one&#39;s status.</p>
 <h3>11. Trend and job notes</h3>
@@ -1218,7 +1217,7 @@
 <p>A browser refresh or routine server restart normally keeps a valid sign-in. If Sign In Required appears, enter your own password in that prompt. Your current entries stay on the screen. After signing in, retry the save or submission that was interrupted; it is not sent automatically. Do not refresh or sign out to dismiss the prompt, because that can discard unsaved work.</p>
 </div>
       <div id="sopSpanishBody" class="sop-body hidden" lang="es">
-<p>Actualizado el 24 de noviembre de 2026.</p>
+<p>Actualizado el 4 de diciembre de 2026.</p>
 <p>Use este procedimiento para cargar un trabajo, registrar inspecciones, corregir errores de entrada e informar problemas.</p>
 <h3>1. Abrir SPC-Star e iniciar sesión</h3>
 <p>Abra la dirección de SPC-Star indicada para su área. La pantalla inicial ofrece Operator SOP, Line Tech SOP y QA SOP. Seleccione English o Spanish dentro del documento. Los nombres de botones se conservan como aparecen en el programa.</p>
@@ -1231,9 +1230,9 @@
 <h3>2. Seleccionar y cargar la inspección correcta</h3>
 <ol>
 <li>En Inspect, introduzca Job Number y seleccione la Machine que utiliza.</li>
-<li>Introduzca o escanee Part Number. Las sugerencias de pieza y trabajo muestran registros relacionados. Si no aparece el trabajo esperado, confirme el número con el técnico; no elija otro trabajo.</li>
-<li>Seleccione la Operation del trabajo realizado. Una operación distinta, como Test Polish, tiene sus propias inspecciones.</li>
-<li>Seleccione Inspection Phase y pulse Load.</li>
+<li>Introduzca o escanee Part Number. Un trabajo existente conserva su pieza asignada; no cambie la pieza para reutilizar el trabajo. Si no aparece el trabajo esperado, confirme el número con el técnico.</li>
+<li>Seleccione la Operation del trabajo realizado. Al cambiar de operación se borra la selección de fase. Una operación distinta, como Test Polish, tiene sus propias inspecciones.</li>
+<li>Seleccione Inspection Phase y pulse Load Inspection. Solo se ofrecen fases aplicables; Setup no se selecciona automáticamente.</li>
 <li>Verifique trabajo, máquina, pieza, operación y fase sobre Inspection Items antes de registrar resultados.</li>
 </ol>
 <p>Complete y envíe la inspección inicial requerida antes de pasar a la siguiente fase. Si SPC-Star bloquea una fase, lea el mensaje y termine la inspección pendiente. Setup, Startup, In Process, Coil Change, Spool y End of Spool no son intercambiables. No todas las operaciones usan todas las fases. No seleccione una fase ajena para evitar el bloqueo.</p>
@@ -1241,7 +1240,7 @@
 <p>Complete los campos específicos en Job Data. Pulse Save Job Data y compruebe la confirmación. Para Wire Shipment Number, compare el número con la identificación del material. Los datos permanecen entre fases e inicios de sesión hasta que se cambien y guarden.</p>
 <p>Para agujas perforadas, guarde NM Job # para piezas Taperpoint o Polisher Job # para piezas Cutting Edge una vez por trabajo. No vuelva a introducir un número sin cambios en cada inspección. El trabajo seleccionado ya identifica el trabajo de perforado.</p>
 <ol>
-<li>En Materials, lea el nombre, número de pieza y descripción de cada fila.</li>
+<li>En Materials, lea el nombre, número de pieza y descripción de cada fila. El número de material no se puede editar en el formulario de inspección.</li>
 <li>Al comenzar el trabajo, introduzca cada lote requerido y seleccione Material issue at job start. Pulse Save Material Lot.</li>
 <li>Compruebe Current lot en todas las filas requeridas. Los lotes iniciales deben estar guardados antes de comenzar la inspección.</li>
 <li>Cuando cambie el material, introduzca el nuevo lote en su fila, seleccione Material change y pulse Save Material Lot. Revise Current lot nuevamente.</li>
@@ -1249,7 +1248,7 @@
 <p>Cada fila requiere su propio dato, incluso los campos de lote interno y de proveedor de la misma pieza. Los lotes guardados siguen vigentes entre fases y sesiones hasta reemplazarlos. No vuelva a registrar un lote sin cambios en cada inspección. Pida al técnico o QA una corrección registrada si un lote guardado es incorrecto.</p>
 <h3>4. Introducir Machine Counter y Box</h3>
 <p>Introduzca el Machine Counter completo. Lea el mensaje inmediatamente a su lado: indica si corresponde inspeccionar o el próximo conteo requerido. Tab o Enter continúa según el orden mostrado. Distintos elementos pueden tener frecuencias diferentes; siga sus mensajes.</p>
-<p>Introduzca el Box # completo cuando corresponda. Use Tab o Enter al terminar. Son campos de conteo/identificación, no dimensiones. No cambie un conteo para forzar otro calendario de inspección.</p>
+<p>Introduzca Box # o Tote # completo como número entero en cada inspección aplicable. Use Tab o Enter al terminar. Son identificadores, no dimensiones, y no se conservan de la inspección anterior. No cambie un conteo para forzar otro calendario de inspección.</p>
 <p>Para agujas perforadas, Serial Number / Box Number es el primer elemento después de Machine Counter. Introduzca el número completo de la caja inspeccionada y pulse Tab o Enter. Se introduce con cada inspección; no es un dato persistente de Job Data.</p>
 <p>Para corregir Machine Counter en una inspección propia completada o fallida, busque su aviso en Job History de esta pantalla y pulse Edit Machine Count. Introduzca el conteo correcto y el motivo, luego Save Count. Mantenga el orden de los conteos. Las mediciones y el resultado no cambian.</p>
 <p>Use el contador real de la máquina, no un conteo desde cero para el trabajo. El trabajo puede comenzar en cualquier número. El conteo no debe retroceder. Después de un cambio de herramental, realice Setup y Startup requeridos antes de continuar In Process.</p>
@@ -1263,7 +1262,7 @@
 <li>Mida con la herramienta indicada e introduzca el valor real, incluidos decimales y ceros finales.</li>
 <li>Si hay un prefijo decimal, complete esa lectura sin agregar otro prefijo. Los campos alimentados por dispositivo deben recibir la lectura completa sin un prefijo adicional.</li>
 <li>Una dimensión avanza después de los decimales esperados y una pausa de un segundo. Otro dígito reinicia la pausa. Tab o Enter termina la entrada cuando sea necesario, incluso con menos dígitos. Revise el valor antes de continuar.</li>
-<li>Para atributos, inspeccione la cantidad requerida y seleccione un Accept o Reject para el lote. Si falla cualquier pieza revisada, seleccione Reject. La selección avanza al siguiente campo.</li>
+<li>Para atributos, inspeccione la cantidad requerida y seleccione Accept o Reject en cada campo Result. Si aparecen Front/Back o Upper/Lower, registre un resultado por sección. Una pieza fallida requiere Reject en su sección.</li>
 <li>Complete cada muestra y posición requerida. No copie lecturas a otras muestras salvo que sean sus resultados reales.</li>
 </ol>
 <p>Para un indicador conectado como teclado, seleccione la muestra y transmita la lectura. Si aparece Connect Gauge para un medidor serial configurado, púlselo, elija el dispositivo asignado y compruebe su estado. Use Disconnect al terminar. Si el dato aparece en otro campo o unido a un prefijo, deténgase y pida ayuda; no cambie la configuración del dispositivo.</p>
@@ -1274,7 +1273,7 @@
 <h3>8. Corregir un error de entrada bloqueado</h3>
 <ol>
 <li>Lea el mensaje para identificar elemento y valor fallido.</li>
-<li>Para un error de entrada propio, no una pieza realmente mala, seleccione User Error usted mismo. Introduzca su usuario y contraseña y pulse Clear Lock. No necesita acceso Line Tech para corregir su propio error.</li>
+<li>Para un error de entrada propio, no una pieza realmente mala, seleccione User Error y pulse Clear Lock. Su sesión identifica al usuario; no necesita otra contraseña ni acceso Line Tech para corregir su propia entrada.</li>
 <li>Corrija la lectura inmediatamente y continúe la misma inspección. User Error no cuenta como inspección fallida.</li>
 </ol>
 <p>No use User Error para aceptar producto realmente fuera de especificación. Si el bloqueo permanece o no puede corregir, lea el mensaje y consulte al técnico o QA. No siga intentando enviar contra un bloqueo activo.</p>
@@ -1293,7 +1292,7 @@
 <li>Revise Machine Counter, Box # cuando corresponda, datos/lotes guardados y todas las muestras.</li>
 <li>Pulse Submit Inspection una vez y espere la confirmación de éxito.</li>
 <li>Lea el mensaje de envío. Si muestra un error o no confirma éxito, deténgase y avise al técnico o QA.</li>
-<li>Comience la siguiente solamente después de recibir confirmación de éxito.</li>
+<li>Después del éxito, la pantalla regresa al inicio para una inspección nueva. Si se rechaza el envío, lea el error y complete o corrija los campos indicados antes de intentar nuevamente.</li>
 </ol>
 <p>La numeración continúa para el mismo trabajo, operación y fase al volver a entrar otro día. Campos verdes o lecturas en pantalla no significan que se envió. Si falla el envío, siga el mensaje o consulte al técnico/QA. No cree una inspección de reemplazo sin conocer el estado de la anterior.</p>
 <h3>11. Trend y notas</h3>
@@ -1322,14 +1321,14 @@
         <button id="lineTechSopSpanishButton" type="button" class="compact-button sop-language-button">Español</button>
       </div>
       <div id="lineTechSopEnglishBody" class="sop-body">
-<p>Updated November 24, 2026.</p>
+<p>Updated December 4, 2026.</p>
 <h3>1. Sign in and identify the work</h3>
 <p>Open SPC-Star, enter your own username/password, select your working shift and Sign In. Check the displayed user. Change password is on the sign-in page; ask QA for a reset if needed. Never share credentials or leave your account for someone else.</p>
 <p>Use the Operator SOP for the complete entry procedure. Line techs may inspect, make authorized User Error corrections and sign off failed inspections using their own accounts. Line Tech access does not include Setup or Data reports. Do not use another person&#39;s login to obtain an unavailable function.</p>
 <h3>2. Check the job before supporting production</h3>
 <ol>
 <li>Confirm Job Number, Machine, Part Number, Operation and Inspection Phase against the assigned work.</li>
-<li>Click Load and check the context above Inspection Items. Different operations have separate requirements.</li>
+<li>Select an applicable phase and click Load Inspection. Changing operation clears the phase selection rather than choosing Setup. Check the context above Inspection Items; an existing job keeps its assigned part.</li>
 <li>Confirm the required initial inspection is submitted before advancing phases. Read a phase-block message rather than bypassing it.</li>
 <li>Ask QA to review earlier saved inspections or failure records when those records are needed for troubleshooting.</li>
 </ol>
@@ -1337,14 +1336,14 @@
 <h3>3. Confirm job data and materials</h3>
 <p>Check required job data and Save Job Data confirmation. Verify Wire Shipment Number against the material identification. Saved job data persists across phases and sign-ins until changed and saved.</p>
 <p>Drilled Taperpoint parts retain NM Job #; drilled Cutting Edge parts retain Polisher Job #. Save the upstream job number once and update it only when it changes. The selected job identifies the Driller job.</p>
-<p>Review every material field and Current lot. Required initial lots must be saved with Material issue at job start before entry begins. For a replacement, select Material change, enter the new lot in the correct row and Save Material Lot. Check the displayed Current lot afterward.</p>
+<p>Review every material field and Current lot. Material part numbers cannot be edited on inspection forms. Required initial lots must be saved with Material issue at job start before entry begins. For a replacement, select Material change, enter the new lot in the correct row and Save Material Lot. Check the displayed Current lot afterward.</p>
 <p>Separate rows represent separate inputs or lot identities even if part numbers match. Do not combine supplier/internal lots or assume one row covers another. Ask QA to correct a wrong saved lot; do not invent another material issue to hide the mistake.</p>
 <h3>4. Support measurement entry</h3>
-<p>Check Machine Counter and the adjacent due message. Items can have different frequencies. Tab/Enter follows the displayed order. Enter a complete Box # where required; do not alter counters to force due inspections.</p>
+<p>Check Machine Counter and the adjacent due message. Items can have different frequencies. Tab/Enter follows the displayed order. Enter a complete whole-number Box # or Tote # with every applicable inspection; identifiers do not carry forward. Do not alter counters to force due inspections.</p>
 <p>For drilled needles, Serial Number / Box Number is the first inspection item after Machine Counter, not a Job Data field. Enter the complete box number with each inspection. Operators can use Edit Machine Count on their own completed/failed notice in this screen&#39;s Job History, enter the corrected count and reason, then Save Count. This changes only the count and records the correction.</p>
 <p>Use the machine&#39;s actual counter. It may start at any number and must not go backward. After a tooling changeover, complete the required Setup and Startup before In Process. Checks stack from the run&#39;s starting counter: with a start of 100, checks every 2,000/4,000/8,000 fall at 2,100, 4,100 and 8,100, including the smaller groups due at each point. Each measured item&#39;s next interval follows its actual saved counter; unmeasured items keep their own due points. Setup, Startup and Coil Change do not need to wait for In Process to become due. A failure requires an immediate repeat, as described below.</p>
 <p>Follow item order, tool, units, limits and sample/location labels. Enter the actual measurement including trailing zeros. Automatic advance waits one second after the expected decimals; another digit restarts the pause. Tab/Enter completes the entry when needed. Box # is not limited to a fixed digit count and is completed with Tab/Enter.</p>
-<p>Attributes use one Accept/Reject lot choice, but the operator still checks the required sample quantity. Any sample failing requires Reject.</p>
+<p>Attributes use Accept/Reject in each displayed Result field, with independent results for Front/Back or Upper/Lower sections. The operator still checks the required physical sample quantity; any failing piece requires Reject for its section.</p>
 <p>For indicators, select the field before transmission and verify the full reading without an added prefix. Connect Gauge is for a configured serial gauge; select the assigned device and check status. Ask QA to check the machine profile if output is wrong. Do not guess baud rates or reduce precision to make entry work.</p>
 <p>For Hole Diameter pin entry, check the assigned block. SPC-Star stores the corresponding diameter; pin 7 fails. For calculated Removal, check the matching Raw and Polished readings: Removal is Raw minus Polished. Do not overwrite a calculated result with a convenient number.</p>
 <h3>5. Interpret OK, WATCH and failure</h3>
@@ -1352,7 +1351,7 @@
 <p>Red identifies a failed reading or rejected attribute. The lock message identifies the item and violation. LSL/USL are acceptance limits, not adjustable troubleshooting settings. Do not change limits, counts or rules to clear a production problem.</p>
 <h3>6. Clear only an entry mistake</h3>
 <ol>
-<li>For their own mistaken entry, the operator selects User Error, enters their own credentials and clicks Clear Lock. Line Tech access is not required for their own entry correction.</li>
+<li>For their own mistaken entry, the operator selects User Error and clicks Clear Lock. Their signed-in session identifies them; no additional password or Line Tech access is required for their own entry correction.</li>
 <li>Assist if the operator needs help confirming the actual reading. An authorized Line Tech or QA may clear another user&#39;s mistaken entry using their own credentials.</li>
 <li>Cause details and Action taken are not required for User Error.</li>
 <li>Have the operator correct immediately, check the new status and continue the same inspection.</li>
@@ -1384,14 +1383,14 @@
 <p>A browser refresh or routine server restart normally keeps a valid sign-in. If Sign In Required appears, enter your password in that prompt; the current entries stay on screen. Retry the interrupted save or submission after signing in. It is not sent automatically. Do not refresh or sign out to dismiss the prompt and risk losing unsaved work.</p>
 </div>
       <div id="lineTechSopSpanishBody" class="sop-body hidden" lang="es">
-<p>Actualizado el 24 de noviembre de 2026.</p>
+<p>Actualizado el 4 de diciembre de 2026.</p>
 <h3>1. Entrar e identificar el trabajo</h3>
 <p>Abra SPC-Star, introduzca su usuario/contraseña, seleccione su turno y pulse Sign In. Compruebe el usuario mostrado. Change password está en la pantalla inicial; pida a QA un restablecimiento si hace falta. No comparta credenciales ni deje su cuenta a otra persona.</p>
 <p>Use el SOP del operador para el procedimiento completo. El técnico puede inspeccionar, corregir User Error autorizados y aprobar fallas con su propia cuenta. El acceso Line Tech no incluye Setup ni los informes de Data. No use otra cuenta para obtener funciones no disponibles. Los nombres de botones se conservan como aparecen en el programa.</p>
 <h3>2. Comprobar el trabajo</h3>
 <ol>
 <li>Confirme Job Number, Machine, Part Number, Operation e Inspection Phase según el trabajo asignado.</li>
-<li>Pulse Load y compruebe el contexto sobre Inspection Items. Cada operación tiene sus propios requisitos.</li>
+<li>Seleccione una fase aplicable y pulse Load Inspection. Cambiar Operation borra la fase en vez de elegir Setup. Revise el contexto sobre Inspection Items; un trabajo existente conserva su pieza asignada.</li>
 <li>Confirme el envío de la inspección inicial antes de avanzar de fase. Lea el bloqueo de fase en vez de evitarlo.</li>
 <li>Solicite a QA revisar inspecciones o fallas anteriores cuando esos registros sean necesarios para investigar.</li>
 </ol>
@@ -1399,14 +1398,14 @@
 <h3>3. Confirmar datos y materiales</h3>
 <p>Revise datos requeridos y confirmación de Save Job Data. Compare Wire Shipment Number con la identificación del material. Los datos permanecen entre fases y sesiones hasta cambiarlos y guardarlos.</p>
 <p>Las piezas Taperpoint perforadas conservan NM Job #; las Cutting Edge perforadas conservan Polisher Job #. Guarde ese número una vez y actualícelo solo cuando cambie. El trabajo seleccionado identifica el trabajo de perforado.</p>
-<p>Revise cada fila y Current lot. Los lotes iniciales requeridos se guardan con Material issue at job start antes de inspeccionar. Para reemplazos, seleccione Material change, introduzca el lote en su fila y Save Material Lot. Compruebe Current lot después.</p>
+<p>Revise cada fila y Current lot. El número de material no se puede editar en la inspección. Los lotes iniciales requeridos se guardan con Material issue at job start antes de inspeccionar. Para reemplazos, seleccione Material change, introduzca el lote en su fila y Save Material Lot. Compruebe Current lot después.</p>
 <p>Filas separadas representan materiales o identidades de lote distintas aunque coincida el número de pieza. No combine lotes internos/de proveedor ni suponga que una fila cubre otra. Solicite a QA corregir un lote guardado incorrecto; no invente otra entrega para ocultarlo.</p>
 <h3>4. Ayudar con mediciones</h3>
-<p>Revise Machine Counter y su mensaje de vencimiento. Los elementos pueden tener frecuencias distintas. Tab/Enter sigue el orden mostrado. Introduzca Box # completo cuando corresponda; no modifique conteos para forzar inspecciones.</p>
+<p>Revise Machine Counter y su mensaje de vencimiento. Los elementos pueden tener frecuencias distintas. Tab/Enter sigue el orden mostrado. Introduzca Box # o Tote # completo como número entero en cada inspección aplicable; no se conserva de la anterior. No modifique conteos para forzar inspecciones.</p>
 <p>En agujas perforadas, Serial Number / Box Number es el primer elemento después de Machine Counter, no un campo Job Data. Introduzca el número completo con cada inspección. El operador puede usar Edit Machine Count en el aviso de su propia inspección completada/fallida en Job History de esta pantalla, introducir el conteo y motivo y pulsar Save Count. Solo cambia el conteo y queda registrada la corrección.</p>
 <p>Use el contador real de la máquina; puede comenzar en cualquier número y no debe retroceder. Después de cambiar herramental, complete Setup y Startup requeridos antes de In Process. Los controles se acumulan desde el inicio de la corrida: con inicio en 100, controles de 2,000/4,000/8,000 corresponden en 2,100, 4,100 y 8,100, incluyendo en cada punto los grupos menores que también vencen. El siguiente intervalo de cada elemento medido usa su conteo real guardado; los no medidos mantienen su vencimiento. Setup, Startup y Coil Change no esperan a que venza In Process. Una falla requiere repetición inmediata, como se explica abajo.</p>
 <p>Siga orden, herramienta, unidades, límites y etiquetas de muestra/posición. Introduzca la lectura real con ceros finales. El avance automático espera un segundo después de los decimales esperados; otro dígito reinicia la pausa. Tab/Enter termina la entrada. Box # no tiene un número fijo de dígitos y termina con Tab/Enter.</p>
-<p>Los atributos usan un Accept/Reject por lote, pero se revisa toda la muestra requerida. Cualquier pieza fallida requiere Reject.</p>
+<p>Los atributos usan Accept/Reject en cada campo Result, por separado para Front/Back o Upper/Lower. Se revisa toda la muestra física requerida; una pieza fallida requiere Reject en su sección.</p>
 <p>Para indicadores, seleccione el campo antes de transmitir y compruebe la lectura completa sin prefijo añadido. Connect Gauge corresponde a medidores seriales configurados; seleccione el dispositivo y revise estado. Pida a QA revisar el perfil si el formato es incorrecto. No adivine velocidad serial ni reduzca precisión para continuar.</p>
 <p>Para Hole Diameter por pasador, confirme el bloque asignado. Se guarda el diámetro correspondiente; pasador 7 falla. Para Removal calculado, revise Raw y Polished emparejados: Removal es Raw menos Polished. No reemplace el cálculo por un valor conveniente.</p>
 <h3>5. Interpretar OK, WATCH y falla</h3>
@@ -1414,7 +1413,7 @@
 <p>Rojo identifica lectura fallida o atributo rechazado. El bloqueo indica elemento y violación. LSL/USL son límites de aceptación, no ajustes para solucionar el bloqueo. No cambie límites, cantidades ni reglas para ocultar un problema.</p>
 <h3>6. Liberar solamente un error de entrada</h3>
 <ol>
-<li>Para un error propio, el operador selecciona User Error, introduce sus credenciales y pulsa Clear Lock. No necesita acceso Line Tech para corregir su entrada.</li>
+<li>Para un error propio, el operador selecciona User Error y pulsa Clear Lock. Su sesión lo identifica; no necesita otra contraseña ni acceso Line Tech para corregir su propia entrada.</li>
 <li>Ayude si necesita confirmar la medición. Line Tech o QA autorizado puede liberar el error de otro usuario con sus propias credenciales.</li>
 <li>User Error no requiere Cause details ni Action taken.</li>
 <li>El operador corrige inmediatamente, comprueba el nuevo estado y continúa la misma inspección.</li>
@@ -1461,29 +1460,29 @@
         <button id="qaSopSpanishButton" type="button" class="compact-button sop-language-button">Espanol</button>
       </div>
       <div id="qaSopEnglishBody" class="sop-body">
-<p>Updated November 24, 2026.</p>
+<p>Updated December 4, 2026.</p>
 <h3>1. Sign in and navigate</h3>
 <p>Sign in using your own username/password and actual shift. Check the displayed user. Change password is on the sign-in page; enter current and new passwords, confirm and Save password.</p>
 <p>Inspect is the production-entry screen. Setup provides Parts &amp; Inspections, Users, Machines and Rules according to permissions. Data provides Ledger, Part Quality, Charts and Top Issues. Use the Operator SOP for the full inspection process and the Line Tech SOP for troubleshooting. Never borrow credentials for an unavailable function.</p>
 <p>QA can export information. Data and configuration imports are not available to QA.</p>
 <p>Admin provides Notes and Change History for QA. QA - Read only can view and export Data but cannot edit inspection records, maintain setup, or post responses in Admin &gt; Notes. The maintenance and correction steps below require regular QA access.</p>
 <h3>2. Review an inspection with an operator</h3>
-<p>Confirm Job Number, Machine, Part Number, Operation and Inspection Phase, then Load. Complete the required initial inspection before advancing phases. Do not use another operation/phase to bypass a blocked load.</p>
+<p>Confirm Job Number, Machine, Part Number, Operation and Inspection Phase, then Load Inspection. An existing job keeps its assigned part. Changing operation clears the phase selection; select an applicable phase explicitly. Complete the required initial inspection before advancing phases. Do not use another operation/phase to bypass a blocked load.</p>
 <p>Check Save Job Data and Save Material Lot confirmations. Issue required initial lots with Material issue at job start; use Material change for replacements. Job data and lots persist across phases and sign-ins until changed and saved. Distinguish each material field by name as well as part number, especially supplier/internal lot fields. Verify Current lot after saving.</p>
-<p>Machine Counter controls quantity-based due messages. Box # is entered completely. Follow item order and sample/location labels. Saved LSL/USL precision controls the expected measurement decimals; advance waits one second for further typing. Tab/Enter finishes an entry. Connected indicators must deliver the full reading without an added prefix.</p>
+<p>Machine Counter controls quantity-based due messages. Enter Box # or Tote # as a complete whole number with each applicable inspection; these identifiers do not carry forward. Follow item order and sample/location labels. Saved LSL/USL precision controls expected measurement decimals; advance waits one second for further typing. Tab/Enter finishes an entry. Connected indicators must deliver the full reading without an added prefix.</p>
 <p>For drilled needles, Serial Number / Box Number is the first record-only inspection item after Machine Counter and is entered with each inspection. NM Job # on Taperpoint and Polisher Job # on Cutting Edge are saved once in Job Data and persist until changed. There is no separate Driller Job entry. Device-fed Hole Dia. fields start blank.</p>
 <p>Operators can correct the Machine Counter on their own completed/failed notices in Inspect Job History with Edit Machine Count, a corrected count, a reason and Save Count. The correction is recorded and scheduling refreshes; measurements and pass/fail results remain unchanged. QA retains its existing authorized history-edit access.</p>
 <p>Use the actual machine counter, which can start at any number and must not go backward. Required Setup and Startup establish the current run after a tooling changeover. Quantity checks stack from that starting count: if it is 100, 2,000-part checks fall at 2,100; at 4,100 include both the 2,000- and 4,000-part checks; at 8,100 include the 2,000-, 4,000- and 8,000-part checks. Use only the frequencies configured for the part. Each measured item&#39;s next interval uses its actual saved inspection counter; items not measured keep their own due points. Setup, Startup and Coil Change can be performed without waiting for In Process to become due.</p>
-<p>Attributes use one Accept/Reject for the lot while retaining the required quantity to check. Calculated Removal uses corresponding Raw minus Polished readings. Pin-based Hole Diameter stores the diameter associated with the entered pin and assigned block. Do not alter a requirement to make an incorrect entry pass.</p>
+<p>Attributes use Accept/Reject in each displayed Result field, separately for configured sections, while retaining the physical quantity to check. Calculated Removal uses corresponding Raw minus Polished readings. Pin-based Hole Diameter stores the diameter associated with the entered pin and assigned block. Do not alter a requirement to make an incorrect entry pass.</p>
 <p>When performing an inspection, finish all required fields, click Submit Inspection and check the success confirmation and Job History. Numbering continues by job, operation and phase across sign-ins. On-screen readings or a pending request are not proof of submission.</p>
 <h3>3. Correct User Error or end a failed inspection</h3>
 <ol>
 <li>Read the lock message and verify the failed measurement or attribute.</li>
-<li>An operator clears their own entry mistake by selecting User Error and entering their own credentials to Clear Lock. Line Tech access is not required. A Line Tech or QA can assist with another user&#39;s entry mistake. Correct immediately and continue the same inspection. Cause/action text is not required; it does not count as a failure or separate lock-clear event.</li>
+<li>An operator clears their own entry mistake by selecting User Error and clicking Clear Lock. Their signed-in session is used; no additional password or Line Tech access is required. A Line Tech or QA can assist with another user&#39;s mistake using authorized credentials. Correct immediately and continue the same inspection. Cause/action text is not required; it does not count as a failure or separate lock-clear event.</li>
 <li>For a real failure, the Line Tech selects Machine, Tooling or Material, enters Cause details and Action taken, and signs off with their credentials before End Failed Inspection. QA may also perform this authorized signoff. An operator may do so only with supervisor-approved Line Tech access assigned to their account. Clear Lock is unavailable for these categories.</li>
 <li>Verify the red failed record, retained readings/reason and fresh blank inspection in the same job/operation/phase.</li>
 </ol>
-<p>End Inspection opens the failure form when no lock is active. It is not a cancel button. Follow the separate process for nonconforming product; the software does not authorize product release. Refresh Lock Status rechecks the server; Reset Unlock Form clears the form, not the lock. Investigate any returned rejection instead of assuming success.</p>
+<p>End Inspection opens the failure form when no lock is active. It is not a cancel button. A manual ending records that the operator ended the inspection and the supplied reason; partial readings are not listed as the failure cause. Follow the separate process for nonconforming product; the software does not authorize product release. Refresh Lock Status rechecks the server; Reset Unlock Form clears the form, not the lock. Investigate any returned rejection instead of assuming success.</p>
 <p>A failed inspection remains due for an immediate repeat after resolving the problem. Use the current Machine Counter, even if unchanged; do not wait for the next scheduled count. A successful repeat restores the normal schedule. Checks not involved in the failed inspection keep their own frequencies.</p>
 <h3>4. Maintain Parts &amp; Inspections</h3>
 <ol>
@@ -1491,9 +1490,9 @@
 <li>Check Part number, Part description, Product group and Operation. Maintain Blank Code/Hole Size where applicable. Finished goods, blanks and input materials need their correct descriptions.</li>
 <li>Use Job Data Fields for required persistent job information. Maintain the field names, required settings and operator instructions for that part.</li>
 <li>Use Materials for each input&#39;s label, part number, description and Required setting. Keep separate inputs and lot identities in separate rows; never combine different material part numbers on one line.</li>
-<li>Use Inspection Items for name, Variable/Attribute type, Requirement / context, Tool and Unit. Retain source instructions. Set actual required phases, physical samples, measurement locations, order and frequency for that operation.</li>
-<li>Enter LSL/USL from the current approved inspection sheet and confirmed requirements, including trailing zeros. Leave absent targets and one-sided limits blank. Do not calculate midpoint targets or copy specs into LCL/UCL. Use control limits only when supplied by the source.</li>
-<li>Select the appropriate drift rule. Save Part Inspection, read the confirmation, reload the part and verify its operator display.</li>
+<li>In Inspection Items, maintain name, type, Requirement / context, method/tool and unit. Under Sampling choose Standard, Front / Back or Upper / Lower, then Measurements / sample. Set Samples / section, frequency and order for each required phase. Check the displayed physical quantities and reading totals against the source.</li>
+<li>Enter LSL/USL from the current approved inspection sheet and confirmed requirements, including trailing zeros. Leave absent targets and one-sided limits blank. Do not calculate midpoint targets. Variable setup does not offer LCL/UCL or a per-variable rule selector; global rules are maintained in Setup &gt; Rules.</li>
+<li>Save Part Inspection, read the confirmation, reload the part and verify its operator display. Confirm identifier fields are enabled in every phase that requires them.</li>
 </ol>
 <p>Verify changes against the current approved source, not an old setup export or backup. Export Parts &amp; Inspections provides a setup copy; QA does not import configuration.</p>
 <p>A minimum-only reading passes at or above LSL; a maximum-only reading passes at or below USL; two-sided readings at either limit pass. Preserve limit decimals rather than adding precision workarounds. Clear resets the setup form without saving.</p>
@@ -1503,7 +1502,7 @@
 <p>Assign Line Tech access to an operator only after their supervisor approves it. Use the person&#39;s own account; do not share a Line Tech login to obtain signoff.</p>
 <p>In Machines, select a machine or New Machine. Check Machine ID, Description and Allowed product groups. Blank group restrictions allow all groups. Save Machine, then verify the operator&#39;s available list. Select Keyboard input or Serial text gauge to match the equipment; use the device&#39;s specified baud rate, not a guess. Export Machines provides a reference list. Delete removes a machine record, not job history.</p>
 <h3>6. Select a drift rule</h3>
-<p>In Setup &gt; Rules, choose Global default rule set and Save Global Rule. Items using Use Global Default inherit it; explicit item rules override it. Review Details before selecting a rule. A global change may affect many parts.</p>
+<p>In Setup &gt; Rules, choose Global default rule set and Save Global Rule. The current setup uses this global rule throughout. Review Details before selecting a rule. A global change may affect many parts; variable setup does not offer a separate rule selector.</p>
 <p>Spec Limit Only checks measured values against specifications without drift patterns. No Automatic Rule disables measured-variable automatic checks and must not be selected casually; rejected attributes still lock. Other families use their displayed patterns and data requirements. Do not invent control limits for a rule.</p>
 <h3>7. Configure Custom Rule</h3>
 <p>Click Configure on Custom Rule. Set its name and the following controls, then review the summary and Save Custom Protocol:</p>
@@ -1556,29 +1555,29 @@
 <p>A browser refresh or routine server restart normally preserves a valid sign-in. If Sign In Required appears, enter your own password in that prompt. Current entries remain on screen. Retry the interrupted action after signing in; the software does not automatically replay a failed save or submission. Do not refresh or sign out to dismiss the prompt and risk losing unsaved work.</p>
 </div>
       <div id="qaSopSpanishBody" class="sop-body hidden" lang="es">
-<p>Actualizado el 24 de noviembre de 2026.</p>
+<p>Actualizado el 4 de diciembre de 2026.</p>
 <h3>1. Entrar y navegar</h3>
 <p>Entre con su usuario/contraseña y turno real. Compruebe el usuario mostrado. Change password está en la pantalla inicial; complete contraseñas actual/nueva y confirmación, luego Save password.</p>
 <p>Inspect es la pantalla de producción. Setup ofrece Parts &amp; Inspections, Users, Machines y Rules según permisos. Data ofrece Ledger, Part Quality, Charts y Top Issues. Use el SOP del operador para inspeccionar y el del técnico para resolver problemas. No tome credenciales prestadas. Los nombres de controles se conservan como aparecen en el programa.</p>
 <p>QA puede exportar información. La importación de datos y configuración no está disponible para QA.</p>
 <p>Admin ofrece Notes y Change History para QA. QA - Read only puede consultar y exportar Data, pero no editar registros, mantener configuración ni responder en Admin &gt; Notes. Los pasos de mantenimiento y corrección siguientes requieren acceso QA regular.</p>
 <h3>2. Revisar con el operador</h3>
-<p>Confirme Job Number, Machine, Part Number, Operation e Inspection Phase; pulse Load. Complete la inspección inicial antes de avanzar de fase. No use otra operación/fase para evitar un bloqueo.</p>
+<p>Confirme Job Number, Machine, Part Number, Operation e Inspection Phase; pulse Load Inspection. Un trabajo existente conserva su pieza asignada. Cambiar Operation borra la fase; seleccione una fase aplicable. Complete la inspección inicial antes de avanzar. No use otra operación/fase para evitar un bloqueo.</p>
 <p>Compruebe confirmaciones de Save Job Data y Save Material Lot. Registre lotes iniciales con Material issue at job start y reemplazos con Material change. Datos y lotes permanecen entre fases/sesiones hasta cambiarlos y guardarlos. Distinga filas por nombre además del número, especialmente lotes internos/de proveedor. Revise Current lot después.</p>
-<p>Machine Counter controla los mensajes por cantidad. Box # se escribe completo. Siga orden y posiciones de muestra. La precisión guardada de LSL/USL determina decimales esperados; el avance espera un segundo para más dígitos. Tab/Enter termina la entrada. Los indicadores deben transmitir el valor completo sin prefijo añadido.</p>
+<p>Machine Counter controla los mensajes por cantidad. Introduzca Box # o Tote # completo como número entero en cada inspección aplicable; no se conserva de la anterior. Siga orden y posiciones de muestra. La precisión de LSL/USL determina decimales esperados; el avance espera un segundo para más dígitos. Tab/Enter termina la entrada. Los indicadores deben transmitir el valor completo sin prefijo añadido.</p>
 <p>En agujas perforadas, Serial Number / Box Number es el primer elemento de registro después de Machine Counter y se introduce en cada inspección. NM Job # para Taperpoint y Polisher Job # para Cutting Edge se guardan una vez en Job Data y permanecen hasta cambiarlos. No hay una entrada Driller Job separada. Hole Dia. comienza vacío para recibir la lectura del dispositivo.</p>
 <p>El operador puede corregir Machine Counter en avisos de sus propias inspecciones completadas/fallidas en Inspect Job History mediante Edit Machine Count, conteo correcto, motivo y Save Count. Se registra la corrección y se actualiza el vencimiento; no cambian mediciones ni resultado. QA conserva su acceso autorizado para editar historial.</p>
 <p>Use el contador real de la máquina; puede comenzar en cualquier número y no debe retroceder. Setup y Startup requeridos establecen la corrida actual después de cambiar herramental. Los controles se acumulan desde ese inicio: con inicio en 100, los de 2,000 vencen en 2,100; en 4,100 se incluyen los de 2,000 y 4,000; en 8,100 los de 2,000, 4,000 y 8,000. Use las frecuencias configuradas para la pieza. El intervalo siguiente de cada elemento medido usa el conteo real guardado; los no medidos mantienen su vencimiento. Setup, Startup y Coil Change pueden realizarse sin esperar a que venza In Process.</p>
-<p>Los atributos usan un Accept/Reject por lote sin reducir la muestra física. Removal calculado usa Raw menos Polished correspondientes. Hole Diameter por pasador guarda su diámetro según bloque asignado. Nunca cambie un requisito para aceptar una lectura incorrecta.</p>
+<p>Los atributos usan Accept/Reject en cada campo Result, por separado para cada sección configurada, sin reducir la muestra física. Removal calculado usa Raw menos Polished correspondientes. Hole Diameter por pasador guarda su diámetro según bloque asignado. Nunca cambie un requisito para aceptar una lectura incorrecta.</p>
 <p>Al inspeccionar, complete los campos, pulse Submit Inspection y compruebe confirmación y Job History. La numeración continúa por trabajo, operación y fase entre sesiones. Lecturas en pantalla o solicitudes pendientes no prueban envío.</p>
 <h3>3. Corregir User Error o terminar una falla</h3>
 <ol>
 <li>Lea el mensaje y confirme medición o atributo fallido.</li>
-<li>El operador libera su propio error seleccionando User Error e introduciendo sus credenciales en Clear Lock. No necesita acceso Line Tech. Line Tech o QA puede ayudar con el error de otro usuario. Corrija inmediatamente y continúe la misma inspección. No requiere causa/acción ni cuenta como falla o liberación separada.</li>
+<li>El operador libera su propio error seleccionando User Error y pulsando Clear Lock. Se usa su sesión; no necesita otra contraseña ni acceso Line Tech. Line Tech o QA puede ayudar con el error de otro usuario usando credenciales autorizadas. Corrija inmediatamente y continúe la misma inspección. No requiere causa/acción ni cuenta como falla o liberación separada.</li>
 <li>Para falla real, el Line Tech selecciona Machine, Tooling o Material, completa Cause details y Action taken y aprueba con sus credenciales antes de End Failed Inspection. QA también puede aprobar. Un operador solo puede hacerlo con acceso Line Tech aprobado por su supervisor y asignado a su cuenta. No permiten Clear Lock.</li>
 <li>Compruebe registro rojo, lecturas/motivo conservados e inspección vacía del mismo trabajo/operación/fase.</li>
 </ol>
-<p>End Inspection abre el formulario sin bloqueo activo; no cancela borradores. Siga el procedimiento separado de producto no conforme; el programa no autoriza liberar producto. Refresh Lock Status consulta al servidor; Reset Unlock Form borra el formulario, no el bloqueo. Investigue cualquier rechazo.</p>
+<p>End Inspection abre el formulario sin bloqueo activo; no cancela borradores. El registro indica que el operador terminó la inspección y el motivo indicado; las lecturas parciales no se presentan como causa de falla. Siga el procedimiento separado de producto no conforme; el programa no autoriza liberar producto. Refresh Lock Status consulta al servidor; Reset Unlock Form borra el formulario, no el bloqueo. Investigue cualquier rechazo.</p>
 <p>Una inspección fallida queda pendiente para repetir inmediatamente al resolver el problema. Use el Machine Counter actual aunque no cambió; no espere el próximo conteo. Una repetición aprobada restablece el calendario normal. Los elementos ajenos a la falla mantienen sus propias frecuencias.</p>
 <h3>4. Mantener Parts &amp; Inspections</h3>
 <ol>
@@ -1586,9 +1585,9 @@
 <li>Revise Part number, Part description, Product group y Operation. Mantenga Blank Code/Hole Size cuando correspondan. Productos terminados, blancos y materiales requieren sus descripciones correctas.</li>
 <li>Use Job Data Fields para información persistente requerida. Mantenga nombres, requisitos e instrucciones del operador para esa pieza.</li>
 <li>En Materials, mantenga etiqueta, número, descripción y Required por entrada. Separe materiales e identidades de lote; no combine números distintos en una fila.</li>
-<li>En Inspection Items, mantenga nombre, tipo Variable/Attribute, Requirement / context, Tool y Unit. Conserve instrucciones de origen. Configure fases, muestras físicas, posiciones, orden y frecuencia reales de esa operación.</li>
-<li>Copie LSL/USL de la hoja vigente aprobada y requisitos confirmados, con ceros finales. Deje vacíos targets o límites ausentes. No calcule puntos medios ni copie especificaciones a LCL/UCL. Solo use límites de control presentes en origen.</li>
-<li>Seleccione regla de deriva, pulse Save Part Inspection, lea confirmación, recargue y verifique la pantalla del operador.</li>
+<li>En Inspection Items mantenga nombre, tipo, Requirement / context, método/herramienta y unidad. En Sampling seleccione Standard, Front / Back o Upper / Lower y Measurements / sample. Configure Samples / section, frecuencia y orden por fase requerida. Compare cantidades físicas y lecturas totales con la fuente.</li>
+<li>Copie LSL/USL de la hoja aprobada vigente y requisitos confirmados, con ceros finales. Deje vacíos targets o límites ausentes. No calcule puntos medios. La configuración de variables no ofrece LCL/UCL ni selector de regla individual; la regla global se mantiene en Setup &gt; Rules.</li>
+<li>Pulse Save Part Inspection, lea confirmación, recargue y verifique la pantalla del operador. Confirme identificadores en cada fase que los requiera.</li>
 </ol>
 <p>Verifique cambios contra la fuente vigente aprobada, no una exportación o respaldo antiguo. Export Parts &amp; Inspections genera una copia; QA no importa configuración.</p>
 <p>Un mínimo pasa a partir de LSL inclusive; un máximo hasta USL inclusive; ambos extremos de un rango pasan. Mantenga precisión en los límites sin trucos adicionales. Clear reinicia el formulario sin guardar.</p>
@@ -1598,7 +1597,7 @@
 <p>Asigne acceso Line Tech a un operador solamente con aprobación de su supervisor. Use su cuenta personal; no comparta un usuario Line Tech para aprobar fallas.</p>
 <p>En Machines, seleccione registro o New Machine. Revise Machine ID, Description y Allowed product groups. Sin restricciones de grupo permite todos. Save Machine y compruebe la lista del operador. Seleccione Keyboard input o Serial text gauge según equipo y la velocidad serial indicada por el dispositivo. Export Machines genera referencia. Delete elimina una máquina, no el historial del trabajo.</p>
 <h3>6. Seleccionar regla de deriva</h3>
-<p>En Setup &gt; Rules, seleccione Global default rule set y Save Global Rule. Los elementos Use Global Default heredan; una selección explícita la reemplaza. Revise Details antes de elegir. Un cambio global puede afectar muchas piezas.</p>
+<p>En Setup &gt; Rules seleccione Global default rule set y Save Global Rule. La configuración actual usa esta regla global en todas las variables. Revise Details antes de elegir. Un cambio global puede afectar muchas piezas; la configuración de variables no ofrece otro selector de regla.</p>
 <p>Spec Limit Only evalúa especificaciones sin patrones de deriva. No Automatic Rule desactiva controles automáticos de variables medidas y no debe seleccionarse sin revisión; atributos rechazados todavía bloquean. Otras familias usan sus patrones/requisitos mostrados. No invente límites de control para una regla.</p>
 <h3>7. Configurar Custom Rule</h3>
 <p>Pulse Configure en Custom Rule. Defina nombre y controles, revise resumen y pulse Save Custom Protocol:</p>
@@ -1754,7 +1753,7 @@
       });
     })();
   </script>
-  <script src="/app.js?v=1.4.8"></script>
+  <script src="/app.js?v=1.4.10"></script>
 </body>
 </html>
 

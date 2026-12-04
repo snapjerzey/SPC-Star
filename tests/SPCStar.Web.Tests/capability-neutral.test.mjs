@@ -19,3 +19,25 @@ test('Every calculated capability badge is neutral, never an automatic pass or f
   assert.match(badge,/no capability acceptance requirement/);
  }
 });
+
+test('Capability Count shows only the total readings without an included or excluded breakdown',()=>{
+ const rendered=[];
+ const container={appendChild:item=>rendered.push(item)};
+ const c=vm.createContext({document:{createElement:()=>({})},formatStatisticNumber:value=>String(value??'-'),capabilityBadge:value=>String(value??'-')});
+ const start=js.indexOf('function renderReviewSummary(');
+ const next=/\n(?:async )?function /.exec(js.slice(start+1));
+ vm.runInContext(js.slice(start,next?start+1+next.index:js.length),c);
+ const rows=[
+  {characteristicName:'Jaw Height',count:441,outOfSpecCount:2,outOfSpecExcludedCount:0},
+  {characteristicName:'Jaw Length',count:217,outOfSpecCount:1,outOfSpecExcludedCount:3},
+  {characteristicName:'Current variable',count:0,outOfSpecCount:0,outOfSpecExcludedCount:0}
+ ];
+ const before=JSON.stringify(rows);
+ c.renderReviewSummary(rows,container,'No data');
+ assert.match(container.innerHTML,/<span>Count<\/span>/);
+ rows.forEach((row,index)=>{
+  assert.ok(rendered[index].innerHTML.trim().endsWith(`<span>${row.count}</span>`));
+  assert.doesNotMatch(rendered[index].innerHTML,/out of spec|included|excluded/);
+ });
+ assert.equal(JSON.stringify(rows),before);
+});

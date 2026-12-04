@@ -14,7 +14,7 @@ function fixture(phases, phase, completed = [], materialSaved = false) {
   const set = { ...plan, activePhase: phase, plans: [{}] };
   const history = completed.map(inspectionPhase => ({ ...plan, entryType: 'PhaseComplete', inspectionPhase }));
   const field = id => {
-    if (!fields.has(id)) fields.set(id, { value: id === 'partNum' ? plan.partNum : id === 'operationCode' ? 'operation' : phase,
+    if (!fields.has(id)) fields.set(id, { value: id === 'jobNum' ? 'TEST-JOB' : id === 'partNum' ? plan.partNum : id === 'operationCode' ? 'operation' : phase,
       classList: { remove() { calls.push('show ' + id); } }, focus() {}, textContent: '' });
     return fields.get(id);
   };
@@ -24,7 +24,7 @@ function fixture(phases, phase, completed = [], materialSaved = false) {
       phaseGateHistoryCache: new Map(), materialIssueBlocked: true },
     $: field, selectedValues: () => ({ jobNum: 'TEST-JOB', resourceId: 'TEST-MACHINE', set }),
     selectedInspectionSet: () => set, workJobPartMismatchMessage: () => '',
-    api: async () => { calls.push('history'); return history; },
+    api: async path => { if(path.endsWith('/load'))return {jobNum:'TEST-JOB',partNum:plan.partNum}; calls.push('history'); return history; },
     latestMaterialIssue: () => materialSaved ? { newLotNum: 'TEST-LOT' } : null,
     renderEmptyContext: message => calls.push(message),
     renderConfiguredMaterialFields: () => calls.push('material fields'),
@@ -32,7 +32,7 @@ function fixture(phases, phase, completed = [], materialSaved = false) {
     renderContext: () => calls.push('loaded'), loadVariableContexts: async () => [],
     activeLockFromContexts: () => null, renderLock() {}, renderVariables() {}, renderMeanSummary() {}, renderTrendChoices() {}, loadTrend() {}
   });
-  for (const name of ['operationKeyFor', 'operationLabelFor', 'normalizeInspectionPhase', 'requiredPhasesForOperation',
+  for (const name of ['rememberJobPart', 'updateJobPartLock', 'operationKeyFor', 'operationLabelFor', 'normalizeInspectionPhase', 'requiredPhasesForOperation',
     'phaseCompletionExists', 'jobHistoryForPhaseGate', 'requiredPhaseGate', 'requiredMaterialIssueGate', 'loadContext']) {
     vm.runInContext(extract(name), context);
   }
@@ -90,4 +90,25 @@ test('another part or operation completion cannot bypass the early phase check',
     assert(f.calls.some(x => x.startsWith('Setup is required before Startup')));
     assert(!f.calls.includes('material fields'));
   }
+});
+
+test('verified saved lots clear the previous missing-material warning', async () => {
+  const f = fixture(['In Process'], 'In Process', [], true);
+  const message = f.context.$('entryMessage');
+  message.textContent = 'Save the material issue at job start before beginning the inspection. Missing material lot: Bimetal (51507).';
+  message.className = 'message error';
+  await f.context.loadContext();
+  assert(f.calls.includes('loaded'));
+  assert.equal(message.textContent, '');
+  assert.equal(message.className, 'message');
+});
+
+test('loading with saved lots does not clear an unrelated inspection error', async () => {
+  const f = fixture(['In Process'], 'In Process', [], true);
+  const message = f.context.$('entryMessage');
+  message.textContent = 'Measurement rejected. Invalid decimal entry.';
+  message.className = 'message error';
+  await f.context.loadContext();
+  assert.equal(message.textContent, 'Measurement rejected. Invalid decimal entry.');
+  assert.equal(message.className, 'message error');
 });

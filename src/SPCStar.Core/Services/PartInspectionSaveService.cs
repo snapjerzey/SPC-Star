@@ -40,6 +40,19 @@ public sealed class PartInspectionSaveService(IAtomicSetupPersistence persistenc
                 var result = service.UpsertInspectionSetup(row);
                 if (!result.Succeeded) return ServiceResult.Fail(result.Errors);
             }
+            var configured = from part in staged.Parts
+                join operation in staged.Operations on part.Id equals operation.PartId
+                join characteristic in staged.Characteristics on operation.Id equals characteristic.OperationId
+                where part.PartNum.Equals(request.PartNum.Trim(), StringComparison.OrdinalIgnoreCase) && characteristic.MeasurementsPerSample is > 0
+                select characteristic;
+            foreach (var characteristic in configured)
+                foreach (var plan in staged.InspectionPlans.Where(p => p.CharacteristicId == characteristic.Id))
+                {
+                    var sections = InspectionSamplePositionRules.IsGroupedLayout(characteristic.SampleLayout) ? 2 : 1;
+                    var expected = (long)plan.SamplesPerSection.GetValueOrDefault() * characteristic.MeasurementsPerSample!.Value * sections;
+                    if (plan.SamplesPerSection is not > 0 || (characteristic.Type == Domain.CharacteristicType.Variable ? expected : 1) != plan.SampleSize)
+                        return ServiceResult.Fail($"Configure consistent samples per section for every phase of {characteristic.Name}.");
+                }
             foreach (var row in request.JobDataFields)
             {
                 var result = service.UpsertPartJobDataField(row);

@@ -60,6 +60,8 @@ public sealed class InspectionMeasurementService(
     public ServiceResult<InspectionMeasurement> EnterMeasurement(InspectionMeasurementEntry entry)
     {
         var errors = Validate(entry);
+        var jobPartError = JobPartRules.MismatchMessage(repository, entry.JobNum, entry.PartNum);
+        if (jobPartError is not null) errors.Add(jobPartError);
         var sampleCharacteristic = FindCharacteristic(entry);
         var samplePlan = repository.InspectionPlans.FirstOrDefault(p => p.CharacteristicId == sampleCharacteristic?.Id &&
             p.InspectionPhase.Equals(NormalizeInspectionPhase(entry.InspectionPhase), StringComparison.OrdinalIgnoreCase));
@@ -151,7 +153,8 @@ public sealed class InspectionMeasurementService(
             SampleLabel = InspectionSamplePositionRules.CreateLabel(entry.PartNum.Trim(), entry.CharacteristicName.Trim(),
                 NormalizeInspectionPhase(entry.InspectionPhase), samplePlan is not null && sampleCharacteristic is not null
                     ? RequiredMeasurementCount((samplePlan, sampleCharacteristic)) : 0, entry.SampleIndex, sampleCharacteristic?.SampleLayout,
-                repository.Parts.FirstOrDefault(part => part.PartNum.Equals(entry.PartNum, StringComparison.OrdinalIgnoreCase))?.ProductGroup),
+                repository.Parts.FirstOrDefault(part => part.PartNum.Equals(entry.PartNum, StringComparison.OrdinalIgnoreCase))?.ProductGroup,
+                sampleCharacteristic?.Type == CharacteristicType.Attribute ? 1 : sampleCharacteristic?.MeasurementsPerSample),
             Timestamp = entry.Timestamp,
             OperatorUserId = entry.OperatorUserId.Trim(),
             OperatorShift = operatorShift,
@@ -248,6 +251,8 @@ public sealed class InspectionMeasurementService(
     public ServiceResult<JobPhaseCompletion> CompleteInspection(CompleteInspectionRequest request)
     {
         var errors = ValidateCompletion(request);
+        var jobPartError = JobPartRules.MismatchMessage(repository, request.JobNum, request.PartNum);
+        if (jobPartError is not null) errors.Add(jobPartError);
         var counterError = JobMachineCounterRules.Validate(repository, request.JobNum, request.MachineCounter);
         if (counterError is not null) errors.Add(counterError);
         if (errors.Count > 0)
@@ -327,14 +332,14 @@ public sealed class InspectionMeasurementService(
         var failedAt = DateTimeOffset.UtcNow;
         var alert = FindFailureAlert(request);
         var failureReason = string.IsNullOrWhiteSpace(request.Reason)
-            ? "Inspection ended after lockout."
+            ? alert is null ? "Operator ended the inspection." : "Inspection ended after lockout."
             : request.Reason.Trim();
         var causeCategory = CleanOptional(request.CauseCategory) ?? "Failed Inspection";
         var causeText = CleanOptional(request.CauseText) ?? alert?.Detail ?? failureReason;
         var solutionText = CleanOptional(request.SolutionText) ?? failureReason;
         var failureDetail = alert is not null
             ? $"{alert.CharacteristicName}: {alert.Detail}"
-            : FailureDetailFromMeasurements(measurementIds);
+            : "";
         var failure = new FailedInspection
         {
             JobNum = request.JobNum.Trim(),
@@ -355,6 +360,8 @@ public sealed class InspectionMeasurementService(
             FailureDetail = failureDetail,
             AlertId = alert?.Id
         };
+        if (FailedInspectionDescription.IsManualEnd(failure))
+            failure.FailureDetail = FailedInspectionDescription.ManualEnd(failure);
         failure.MeasurementIds.AddRange(measurementIds);
         var phaseNames = PlansForPhase(request.PartNum, request.ProcessCode, request.OperationSeq, phase)
             .Select(item => item.Characteristic.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -527,20 +534,6 @@ public sealed class InspectionMeasurementService(
                 alert.ResourceId.Equals(request.ResourceId.Trim(), StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(alert => alert.LockedAt)
             .FirstOrDefault();
-    }
-
-    private string FailureDetailFromMeasurements(HashSet<Guid> measurementIds)
-    {
-        if (measurementIds.Count == 0)
-        {
-            return "";
-        }
-
-        return string.Join("; ", repository.Measurements
-            .Where(measurement => measurementIds.Contains(measurement.Id))
-            .OrderBy(measurement => measurement.Timestamp)
-            .Select(measurement => $"{measurement.CharacteristicName}: {measurement.Value:0.#####}")
-            .Distinct(StringComparer.OrdinalIgnoreCase));
     }
 
     private JobPhaseCompletion? TryCreateCompletionFromSavedMeasurements(CompleteInspectionRequest request, string phase)
@@ -848,7 +841,8 @@ public sealed class InspectionMeasurementService(
         var requiresPositions = InspectionSamplePositionRules.IsGroupedLayout(plan.Characteristic.SampleLayout) ||
             candidates.Any(measurement => measurement.SampleIndex is not null) ||
             first is not null && InspectionSamplePositionRules.CreateLabel(first.PartNum, plan.Characteristic.Name,
-                first.InspectionPhase, required, 0, plan.Characteristic.SampleLayout, productGroup) is not null;
+                first.InspectionPhase, required, 0, plan.Characteristic.SampleLayout, productGroup,
+                plan.Characteristic.Type == CharacteristicType.Attribute ? 1 : plan.Characteristic.MeasurementsPerSample) is not null;
 
         // Legacy unpositioned readings remain usable only for checks without a position-based layout.
         return requiresPositions
@@ -867,21 +861,7 @@ public sealed class InspectionMeasurementService(
 
     private ServiceResult UpsertJob(InspectionMeasurementEntry entry)
     {
-        var jobNum = entry.JobNum.Trim();
-        var partNum = entry.PartNum.Trim();
-        var existing = repository.Jobs.FirstOrDefault(job => job.JobNum.Equals(jobNum, StringComparison.OrdinalIgnoreCase));
-        if (existing is null)
-        {
-            repository.Jobs.Add(new Job { JobNum = jobNum, PartNum = partNum });
-            return ServiceResult.Ok();
-        }
-
-        if (!existing.PartNum.Equals(partNum, StringComparison.OrdinalIgnoreCase))
-        {
-            return ServiceResult.Fail($"Job {jobNum} is already assigned to part {existing.PartNum}.");
-        }
-
-        return ServiceResult.Ok();
+        return JobPartRules.EnsureAssigned(repository, entry.JobNum, entry.PartNum);
     }
 
     private InspectionMeasurement? FindDuplicate(string? deviceId, string? clientRecordId)

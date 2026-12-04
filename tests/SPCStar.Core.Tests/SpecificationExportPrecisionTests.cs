@@ -115,6 +115,13 @@ public sealed class SpecificationExportPrecisionTests
             ResourceId = "PRESS1", CharacteristicName = "Diameter",
             Value = decimal.Parse(nominal, CultureInfo.InvariantCulture), OperatorUserId = "operator1"
         });
+        var completion = new JobPhaseCompletion
+        {
+            JobNum = "J100", PartNum = "P100", ProcessCode = "MOLD", OperationSeq = 10,
+            ResourceId = "PRESS1", InspectionPhase = "In Process", CompletedByUserId = "operator1"
+        };
+        completion.MeasurementIds.Add(repository.Measurements[0].Id);
+        repository.JobPhaseCompletions.Add(completion);
         return repository;
     }
 }

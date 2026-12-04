@@ -34,6 +34,7 @@ public sealed class SetupImportService(ISpcRepository repository)
             .ToArray();
         var rows = normalizedRows.SelectMany(ExpandPhaseMatrixRow).ToArray();
         var errors = ValidateRows(rows);
+        if (!replaceSetup && errors.Count == 0) ValidateExistingSampling(rows, errors);
         if (errors.Count > 0)
         {
             return ServiceResult.Fail(errors);
@@ -49,6 +50,34 @@ public sealed class SetupImportService(ISpcRepository repository)
         }
 
         return ServiceResult.Ok();
+    }
+
+    private void ValidateExistingSampling(IReadOnlyList<Dictionary<string, string>> rows, List<string> errors)
+    {
+        var existing = new SetupQueryService(repository).GetInspectionPlans().ToLookup(
+            p => $"{p.PartNum}|{p.ProcessCode}|{p.CharacteristicName}", StringComparer.OrdinalIgnoreCase);
+        foreach (var group in rows.Where(row => RowType(row) is "Variable" or "Attribute")
+            .GroupBy(row => $"{row["PartNum"]}|{row["Operation"]}|{row["CharacteristicName"]}", StringComparer.OrdinalIgnoreCase))
+        {
+            var first = group.First();
+            var current = existing[group.Key].ToArray();
+            var configured = group.FirstOrDefault(HasSamplingSettings);
+            var places = configured is not null ? int.Parse(configured["MeasurementsPerSample"]) : current.FirstOrDefault()?.MeasurementsPerSample;
+            if (places is null) continue;
+            var layout = configured?.GetValueOrDefault("SampleLayout") ?? first.GetValueOrDefault("SampleLayout") ?? current.FirstOrDefault()?.SampleLayout;
+            var sections = InspectionSamplePositionRules.IsGroupedLayout(layout) ? 2 : 1;
+            foreach (var plan in current)
+            {
+                var incoming = group.FirstOrDefault(row => NormalizeInspectionPhase(row.GetValueOrDefault("InspectionPhase")) == plan.InspectionPhase);
+                if (incoming is null && group.Any(HasPhaseMatrix)) continue;
+                var samples = incoming is not null && HasSamplingSettings(incoming) ? int.Parse(incoming["SamplesPerSection"]) : plan.SamplesPerSection;
+                var readings = plan.CharacteristicType == CharacteristicType.Attribute ? 1 : incoming is not null ? int.Parse(incoming["SampleSize"]) : plan.SampleSize;
+                if (samples is not > 0 || (plan.CharacteristicType == CharacteristicType.Attribute ? 1 : (long)samples * sections * places) != readings)
+                    errors.Add($"{group.Key}: Provide consistent sampling settings for every affected phase, including {plan.InspectionPhase}.");
+                if (incoming is not null && int.TryParse(incoming.GetValueOrDefault("PhysicalSampleSize"), out var physical) && physical != (long?)samples * sections)
+                    errors.Add($"{group.Key}: PhysicalSampleSize does not match the sampling settings for {plan.InspectionPhase}.");
+            }
+        }
     }
 
     private void RetireSupersededContactLocationPlans(IReadOnlyList<Dictionary<string, string>> rows)
@@ -195,6 +224,10 @@ public sealed class SetupImportService(ISpcRepository repository)
             clone["PhaseMatrixSampleSizeProvided"] = PhaseFieldValue(row, phase, "Sample Size") != "" ? "true" : "false";
             CopyPhaseValue(row, clone, phase, "SampleSize", "Sample Size");
             CopyPhaseValue(row, clone, phase, "PhysicalSampleSize", "Physical Sample Size");
+            CopyPhaseValue(row, clone, phase, "SamplesPerSection", "Samples Per Section");
+            CopyPhaseValue(row, clone, phase, "Nominal", "Target");
+            CopyPhaseValue(row, clone, phase, "LSL", "Lower Spec");
+            CopyPhaseValue(row, clone, phase, "USL", "Upper Spec");
             CopyPhaseValue(row, clone, phase, "FrequencyType", "Frequency Type");
             CopyPhaseValue(row, clone, phase, "FrequencyValue", "Frequency");
             CopyPhaseValue(row, clone, phase, "FirstDueValue", "First Due");
@@ -378,6 +411,8 @@ public sealed class SetupImportService(ISpcRepository repository)
         CopyAlias(normalized, "SampleSize", "Sample Size");
         CopyAlias(normalized, "PhysicalSampleSize", "Physical Sample Size");
         CopyAlias(normalized, "SampleLayout", "Sample Layout");
+        CopyAlias(normalized, "MeasurementsPerSample", "Measurements Per Sample", "Measurements / Sample");
+        CopyAlias(normalized, "SamplesPerSection", "Samples Per Section", "Samples / Section");
         CopyAlias(normalized, "FrequencyType", "Frequency Type");
         CopyAlias(normalized, "FrequencyValue", "FrequencyQty", "Frequency Value", "Frequency");
         CopyAlias(normalized, "FirstDueValue", "First Due", "FirstDue", "FirstDueQty", "First Due Qty", "First Due Quantity");
@@ -761,6 +796,20 @@ public sealed class SetupImportService(ISpcRepository repository)
             }
         }
 
+        var samplingByCharacteristic = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in rows.Where(row => RowType(row) is "Variable" or "Attribute" && HasSamplingSettings(row)))
+        {
+            var key = $"{row.GetValueOrDefault("PartNum")}|{row.GetValueOrDefault("Operation")}|{row.GetValueOrDefault("CharacteristicName")}";
+            var sampling = $"{row.GetValueOrDefault("SampleLayout")}|{row.GetValueOrDefault("MeasurementsPerSample")}";
+            if (samplingByCharacteristic.TryGetValue(key, out var previous) && previous != sampling)
+                errors.Add($"{key}: SampleLayout and MeasurementsPerSample must be the same across phases.");
+            samplingByCharacteristic[key] = sampling;
+        }
+        foreach (var row in rows.Where(row => RowType(row) is "Variable" or "Attribute" && !HasSamplingSettings(row)))
+        {
+            var key = $"{row.GetValueOrDefault("PartNum")}|{row.GetValueOrDefault("Operation")}|{row.GetValueOrDefault("CharacteristicName")}";
+            if (samplingByCharacteristic.ContainsKey(key)) errors.Add($"{key}: Provide sampling settings for every imported phase of the variable.");
+        }
         return errors;
     }
 
@@ -791,8 +840,30 @@ public sealed class SetupImportService(ISpcRepository repository)
             (!int.TryParse(row["PhysicalSampleSize"], out var physicalSize) || physicalSize <= 0))
             errors.Add($"Row {rowNumber}: PhysicalSampleSize must be greater than zero when provided.");
         if (!string.IsNullOrWhiteSpace(row.GetValueOrDefault("SampleLayout")) &&
-            row["SampleLayout"] is not ("FrontBack" or "LowerUpper"))
+            row["SampleLayout"] is not ("Standard" or "FrontBack" or "LowerUpper"))
             errors.Add($"Row {rowNumber}: Invalid SampleLayout.");
+        // Older workbooks keep their existing count semantics when these optional fields are absent.
+        if (HasSamplingSettings(row))
+        {
+            if (row.GetValueOrDefault("SampleLayout") is not ("Standard" or "FrontBack" or "LowerUpper"))
+                errors.Add($"Row {rowNumber}: SampleLayout is required with sampling settings.");
+            var hasSamples = int.TryParse(row.GetValueOrDefault("SamplesPerSection"), out var samples) && samples > 0;
+            var hasPlaces = int.TryParse(row.GetValueOrDefault("MeasurementsPerSample"), out var places) && places > 0;
+            if (!hasSamples) errors.Add($"Row {rowNumber}: SamplesPerSection must be greater than zero.");
+            if (!hasPlaces) errors.Add($"Row {rowNumber}: MeasurementsPerSample must be greater than zero.");
+            if (characteristicType == CharacteristicType.Attribute && places != 1)
+                errors.Add($"Row {rowNumber}: Accept/Reject uses one result per section; MeasurementsPerSample must be one.");
+            if (hasSamples && hasPlaces)
+            {
+                var pieces = (long)samples * (InspectionSamplePositionRules.IsGroupedLayout(row.GetValueOrDefault("SampleLayout")) ? 2 : 1);
+                var readings = pieces * places;
+                if (pieces > int.MaxValue || readings > int.MaxValue ||
+                    sampleSize != (characteristicType == CharacteristicType.Attribute ? 1 : readings))
+                    errors.Add($"Row {rowNumber}: SampleSize does not match the configured sections, samples, and measurements per sample.");
+                if (int.TryParse(row.GetValueOrDefault("PhysicalSampleSize"), out var physical) && physical != pieces)
+                    errors.Add($"Row {rowNumber}: PhysicalSampleSize does not match the configured sections and samples.");
+            }
+        }
         var hasFrequencyType = Enum.TryParse<FrequencyType>(row.GetValueOrDefault("FrequencyType"), true, out var frequencyType);
         if (!hasFrequencyType)
         {
@@ -837,6 +908,10 @@ public sealed class SetupImportService(ISpcRepository repository)
     {
         return row.TryGetValue("PhaseMatrixSampleSizeProvided", out _);
     }
+
+    private static bool HasSamplingSettings(IReadOnlyDictionary<string, string> row) =>
+        !string.IsNullOrWhiteSpace(row.GetValueOrDefault("MeasurementsPerSample")) ||
+        !string.IsNullOrWhiteSpace(row.GetValueOrDefault("SamplesPerSection"));
 
     private static void ValidateSourceText(Dictionary<string, string> row, int rowNumber, List<string> errors)
     {
@@ -1019,6 +1094,7 @@ public sealed class SetupImportService(ISpcRepository repository)
 
         if (row.TryGetValue("SampleLayout", out var sampleLayout))
             characteristic.SampleLayout = string.IsNullOrWhiteSpace(sampleLayout) ? null : sampleLayout.Trim();
+        if (HasSamplingSettings(row)) characteristic.MeasurementsPerSample = int.Parse(row["MeasurementsPerSample"]);
         UpsertSpecLimit(row, characteristic);
         UpsertPlan(row, characteristic);
         if (characteristic.Type == CharacteristicType.Variable)
@@ -1037,6 +1113,11 @@ public sealed class SetupImportService(ISpcRepository repository)
     private void UpsertSpecLimit(Dictionary<string, string> row, Characteristic characteristic)
     {
         var isVariable = characteristic.Type == CharacteristicType.Variable;
+        if (!isVariable && HasSamplingSettings(row))
+        {
+            repository.SpecLimits.RemoveAll(s => s.CharacteristicId == characteristic.Id);
+            return;
+        }
         if (isVariable && !HasAnySpecValue(row))
         {
             repository.SpecLimits.RemoveAll(s => s.CharacteristicId == characteristic.Id);
@@ -1081,6 +1162,7 @@ public sealed class SetupImportService(ISpcRepository repository)
                 Usl = PlanUsl(row, characteristic),
                 SampleSize = ImportedSampleSize(row, characteristic),
                 PhysicalSampleSize = ImportedPhysicalSampleSize(row),
+                SamplesPerSection = HasSamplingSettings(row) ? int.Parse(row["SamplesPerSection"]) : null,
                 DisplayOrder = OptionalInt(row, "DisplayOrder", repository.InspectionPlans.Count(item => item.CharacteristicId == characteristic.Id)),
                 AlertRuleSet = row["AlertRuleSet"].Trim(),
                 Frequency = BuildFrequency(row)
@@ -1094,6 +1176,11 @@ public sealed class SetupImportService(ISpcRepository repository)
         plan.Usl = PlanUsl(row, characteristic);
         plan.SampleSize = ImportedSampleSize(row, characteristic);
         if (row.ContainsKey("PhysicalSampleSize")) plan.PhysicalSampleSize = ImportedPhysicalSampleSize(row);
+        if (HasSamplingSettings(row))
+        {
+            plan.SamplesPerSection = int.Parse(row["SamplesPerSection"]);
+            plan.PhysicalSampleSize = ImportedPhysicalSampleSize(row);
+        }
         plan.DisplayOrder = OptionalInt(row, "DisplayOrder", plan.DisplayOrder);
         plan.AlertRuleSet = row["AlertRuleSet"].Trim();
         plan.Frequency = BuildFrequency(row);
@@ -1105,6 +1192,8 @@ public sealed class SetupImportService(ISpcRepository repository)
     }
 
     private static int? ImportedPhysicalSampleSize(IReadOnlyDictionary<string, string> row) =>
+        HasSamplingSettings(row) ? int.Parse(row["SamplesPerSection"]) *
+            (InspectionSamplePositionRules.IsGroupedLayout(row.GetValueOrDefault("SampleLayout")) ? 2 : 1) :
         int.TryParse(row.GetValueOrDefault("PhysicalSampleSize"), out var count) && count > 0 ? count : null;
 
     private static decimal? PlanNominal(IReadOnlyDictionary<string, string> row, Characteristic characteristic)

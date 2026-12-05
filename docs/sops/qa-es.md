@@ -10,7 +10,9 @@ Inspect es la pantalla de producción. Setup ofrece Parts & Inspections, Users, 
 
 QA puede exportar información. La importación de datos y configuración no está disponible para QA.
 
-Admin ofrece Notes y Change History para QA. QA - Read only puede consultar y exportar Data, pero no editar registros, mantener configuración ni responder en Admin > Notes. Los pasos de mantenimiento y corrección siguientes requieren acceso QA regular.
+Admin ofrece Notes y Change History para QA.
+
+QA - Read only: Puede consultar y exportar Data y crear certificados en Data > Cert. No puede introducir inspecciones, cambiar registros guardados, mantener configuración, importar datos o configuración ni responder en Admin > Notes. Los pasos de configuración, corrección y aprobación siguientes requieren acceso QA regular.
 
 ## 2. Revisar con el operador
 
@@ -41,6 +43,8 @@ End Inspection abre el formulario sin bloqueo activo; no cancela borradores. El 
 
 Una inspección fallida queda pendiente para repetir inmediatamente al resolver el problema. Use el Machine Counter actual aunque no cambió; no espere el próximo conteo. Una repetición aprobada restablece el calendario normal. Los elementos ajenos a la falla mantienen sus propias frecuencias.
 
+En el formulario de final manual el botón se llama End Inspection as Failed; con bloqueo activo se llama End Failed Inspection. Use el botón que aparece en ese formulario.
+
 ## 4. Mantener Parts & Inspections
 
 1. Abra Setup > Parts & Inspections. Seleccione la pieza existente en Edit Existing Part y Load Part antes de editar.
@@ -56,6 +60,17 @@ Verifique cambios contra la fuente vigente aprobada, no una exportación o respa
 Un mínimo pasa a partir de LSL inclusive; un máximo hasta USL inclusive; ambos extremos de un rango pasan. Mantenga precisión en los límites sin trucos adicionales. Clear reinicia el formulario sin guardar.
 
 Siga hojas y decisiones operativas confirmadas para fases. Test Polish es una operación separada. Lados/posiciones requieren lecturas propias. Una selección por lote no reduce la muestra física del atributo.
+
+### 4.1 Configurar muestras y requisitos por fase
+
+1. Seleccione Standard para un elemento sin secciones, Front / Back para esos lados, o Upper / Lower para esas secciones. Mantenga junta una variable de la fuente; no la duplique solo para nombrar secciones.
+2. Measurements / sample es la cantidad de lecturas en distintos lugares de cada pieza. Esos lugares no son piezas físicas adicionales. Para atributos permanece en uno y se registra Result por sección aplicable.
+3. En cada fase requerida marque Use e introduzca Samples / section. Es la cantidad de cada sección, no un valor que se duplica otra vez. Compare cantidades por sección, piezas totales y lecturas/resultados de Sampling summary con la fuente aprobada. Si hay varios lugares en una pieza, compruebe su agrupación dentro de esa muestra en Inspect.
+4. Configure Frequency type, Frequency, First due y Unit según esa fase. Eventos como Tool change o Start of job no son intervalos por cantidad. No copie la frecuencia In Process a todas las fases.
+5. Use Order o Move variable up/down para el orden requerido. Verifique Box/Tote/Serial en cada fase aplicable y posición requerida. Son enteros por inspección, no datos persistentes del trabajo previo.
+6. Las instrucciones deben describir la comprobación física. No repita cantidades/frecuencias en Requirement / context cuando ya aparecen por fase. Conserve métodos e instrucciones exigidos por la fuente.
+7. Pulse Save Part Inspection una vez para la configuración prevista y lea el resultado. El guardado es completo o ninguno; ante error corrija lo indicado y recargue para comprobar lo almacenado. Una pantalla sin guardar no demuestra el plan vigente.
+
 
 ## 5. Mantener Users y Machines
 
@@ -98,6 +113,15 @@ Ledger, Part Quality, Charts y Top Issues usan los mismos filtros: Part, Job, Op
 
 La numeración continúa por trabajo, pieza, operación y fase. Solo cuentan envíos completados y fallas terminadas explícitamente. Lecturas sin envío no generan completados. Una falla parcial contiene solo lecturas tomadas. Escale enlaces ausentes; no reconstruya por hora.
 
+### 8.1 Corregir lectura, contador o lote guardado
+
+1. Cargue el trabajo exacto y abra Details. Confirme usuario/fecha, operación, fase, variable y muestra/posición antes de editar.
+2. Cambie solo el valor o campo de fase disponible de la fila prevista y pulse Save en esa fila. Introduzca el motivo real cuando se solicite. Espere Inspection entry updated y compruebe la lectura recargada. No transforme una falla real en supuesto error de entrada.
+3. Para Machine Counter de una inspección completada en Ledger Details, corrija el contador, pulse su Save e indique el motivo. Verifique Machine Counter updated. Para avisos fallidos o desde Inspect > Job History, use Edit Machine Count, Correct Machine Count, Reason for correction y Save Count.
+4. Para un lote, encuentre su registro de materiales y pulse Edit Lot. Siga los campos de corrección, indique motivo y verifique lote/historia guardados. No cambie la identidad del material ni cree otra entrega para ocultar un registro incorrecto.
+5. Si se rechaza o falta un registro/enlace, lea el error y escale. No invente completados ni cambie registros ajenos; no guarde repetidamente sin revisar el estado actual.
+
+
 ## 9. Data > Part Quality
 
 Introduzca Part y opcional Job, Operation, Phase, Machine, Shift y fechas; Load Summary. Revise totales finalizados y variables en orden. Find variable filtra tabla.
@@ -135,7 +159,32 @@ Las notas no reemplazan Cause details ni Action taken de la falla. Responder no 
 
 Abra Admin > Change History. Filtre Search, Changed by, Area, Part, From o To y pulse Show Changes. Revise quién guardó, cuándo, qué cambió y los valores anteriores/nuevos disponibles. Previous/Next muestra más entradas; Export CSV exporta resultados seleccionados. Las importaciones aparecen resumidas. La vista es de solo lectura y no deshace cambios. Ediciones sin guardar no se registran.
 
-## 14. Guardar, escalar y salir
+## 14. Crear COA de Ethicon
+
+1. Abra Data > Cert y seleccione Ethicon COA en Cert type.
+2. Seleccione COA family: CE / QF-E112 o TP / QF-E113, según corresponda.
+3. En Ethicon shipment workbook seleccione el archivo aprobado del envío; en Bihler shipment master seleccione el maestro correspondiente. No use un archivo antiguo de nombre parecido.
+4. Pulse Preview COAs y revise grupos Ready y Blocked.
+5. Compare Part / Wire, Job, cantidad de Shipment, PO / Date, In Process Data y Messages con el envío.
+6. Para un grupo Blocked, lea el mensaje y solicite a QA o System Manager que resuelva la información faltante/incompatible. No sustituya trabajo, lote o medición para habilitar Generate.
+7. Pulse Generate en el grupo Ready previsto. Espere confirmación y descarga.
+8. Abra el libro descargado y compruebe formulario/familia, pieza, trabajo, lote de alambre, cantidad, orden de compra, fecha y resultados. Resuelva diferencias antes de utilizarlo.
+
+Este nivel permite cargar archivos de certificados. Eso no autoriza importar ni cambiar configuración. Generar un archivo no libera producto ni sustituye las aprobaciones de la organización. Producto fallido o desechado no se vuelve aceptable por generar un certificado. No deduzca la selección de datos del certificado a partir de un informe general de Charts o Job Capability.
+
+## 15. Crear certificados Weld Pin
+
+1. En Data > Cert seleccione Weld Pin Cert.
+2. Seleccione el Weld Pin request workbook aprobado y el Full-job Keyence CSV correspondiente.
+3. Pulse Preview Weld Pin Cert.
+4. Compare cada Box / Lot, Tote, Quantity, Keyence Set, Delta E y Message con los archivos de solicitud/medición.
+5. Resuelva cajas Blocked con QA. No elimine una caja requerida solo para habilitar la generación.
+6. Cuando las cajas seleccionadas estén Ready, pulse Generate Weld Pin Cert. Espere confirmación y descarga.
+7. Abra el libro y compruebe solicitud/cliente, cajas, lotes, cantidades y resultados antes de utilizarlo.
+
+Si un archivo se rechaza, lea el error y obtenga el archivo correcto. No modifique datos controlados o mediciones para forzar la aprobación de la vista previa.
+
+## 16. Guardar, escalar y salir
 
 Lea confirmaciones. Informe problemas con trabajo, pieza, operación, fase, inspección, elemento, valor real, hora y mensaje. Lecturas pendientes/sin conexión no son inspecciones enviadas. No borre historia, invente datos ni cambie límites para evitar fallas.
 

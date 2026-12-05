@@ -1,0 +1,72 @@
+[
+  {
+    "role": "operator",
+    "language": "en",
+    "word": "SPC-Star Operator SOP - English.docx",
+    "pdf": "SPC-Star Operator SOP - English.pdf",
+    "figures": 8
+  },
+  {
+    "role": "operator",
+    "language": "es",
+    "word": "SPC-Star Operator SOP - Spanish.docx",
+    "pdf": "SPC-Star Operator SOP - Spanish.pdf",
+    "figures": 8
+  },
+  {
+    "role": "line-tech",
+    "language": "en",
+    "word": "SPC-Star Line Tech SOP - English.docx",
+    "pdf": "SPC-Star Line Tech SOP - English.pdf",
+    "figures": 4
+  },
+  {
+    "role": "line-tech",
+    "language": "es",
+    "word": "SPC-Star Line Tech SOP - Spanish.docx",
+    "pdf": "SPC-Star Line Tech SOP - Spanish.pdf",
+    "figures": 4
+  },
+  {
+    "role": "qa",
+    "language": "en",
+    "word": "SPC-Star QA SOP - English.docx",
+    "pdf": "SPC-Star QA SOP - English.pdf",
+    "figures": 9
+  },
+  {
+    "role": "qa",
+    "language": "es",
+    "word": "SPC-Star QA SOP - Spanish.docx",
+    "pdf": "SPC-Star QA SOP - Spanish.pdf",
+    "figures": 9
+  },
+  {
+    "role": "qa-read-only",
+    "language": "en",
+    "word": "SPC-Star QA - Read Only SOP - English.docx",
+    "pdf": "SPC-Star QA - Read Only SOP - English.pdf",
+    "figures": 5
+  },
+  {
+    "role": "qa-read-only",
+    "language": "es",
+    "word": "SPC-Star QA - Read Only SOP - Spanish.docx",
+    "pdf": "SPC-Star QA - Read Only SOP - Spanish.pdf",
+    "figures": 5
+  },
+  {
+    "role": "system-manager",
+    "language": "en",
+    "word": "SPC-Star System Manager SOP - English.docx",
+    "pdf": "SPC-Star System Manager SOP - English.pdf",
+    "figures": 7
+  },
+  {
+    "role": "system-manager",
+    "language": "es",
+    "word": "SPC-Star System Manager SOP - Spanish.docx",
+    "pdf": "SPC-Star System Manager SOP - Spanish.pdf",
+    "figures": 7
+  }
+]

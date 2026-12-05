@@ -50,7 +50,7 @@ class SopParser(HTMLParser):
             return
         if tag == 'ol':
             self.number = 0
-        if tag in ('h3', 'p', 'li'):
+        if tag in ('h3', 'h4', 'p', 'li'):
             assert self.block is None, f'Nested SOP text block: {tag}'
             self.block = tag
             self.text = []
@@ -64,8 +64,8 @@ class SopParser(HTMLParser):
             return
         if tag == self.block:
             text = ' '.join(''.join(self.text).split())
-            if tag == 'h3':
-                line = '## ' + text
+            if tag in ('h3', 'h4'):
+                line = ('## ' if tag == 'h3' else '### ') + text
             elif tag == 'li':
                 self.number += 1
                 line = f'{self.number}. {text}'

@@ -84,6 +84,11 @@ the current approved parts/inspection workbook, including sampling metadata and
 identifier phase coverage. It does not import users or machines. No local
 restart or pilot installation is implied by publishing or delivering the package.
 
+The December 4 revision 2 rebuild of 1.4.10 includes the illustrated Operator,
+Line Tech and QA SOPs in both languages, with six matching Word files in SOPs.
+Only the approved release contents and instructions changed; the IT updater and
+USB backup, folder-mirroring and hash-verification procedure are unchanged.
+
 For the approved 1.4.8 software and parts/inspection update, use the saved
 stopped-server `--maintenance-import-workbook` procedure. Package the current
 workbook under `imports` and apply it automatically after backing up/replacing

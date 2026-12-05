@@ -18,6 +18,7 @@ This repository currently contains a working local browser/tablet-first SPC appl
 - Machine workbook import using a sheet named `SPC-Star Machine Import` with `Machine ID` and `Description` columns.
 - User management screens for operators, line techs, QA, admins, and System Manager access, including shift assignment, add/edit/delete, password reset, and last-admin/System Manager protection.
 - Browser/tablet inspection console served by the API.
+- Illustrated Operator, Line Tech and QA SOPs in English and Spanish on the sign-in screen. The QA guide covers read-only access and certificate creation; additional reference guides are available in the [SOP library](docs/sops/README.md).
 - Login includes shift selection so an operator can choose the shift they are actually working. Current shifts are 1st Half Days, 1st Half Nights, 2nd Half Days, 2nd Half Nights, and 5 Day.
 - Job, machine, part, operation, and inspection phase selection before entry. Current phases are Startup, Setup, In Process, Coil Change, Spool, and End of Spool.
 - Persistent job tag storage for part-specific context fields that will be driven by inspection setup.

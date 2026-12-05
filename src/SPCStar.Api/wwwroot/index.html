@@ -1138,6 +1138,7 @@
 <li>Check your name at the top. Never enter inspections under another person&#39;s account or share your password.</li>
 </ol>
 <p>Use Change password on the sign-in page to change your password: enter your username, current password and new password twice, then Save password. Ask QA for a reset if you cannot sign in.</p>
+<figure class="sop-figure"><img src="/sop-images/sign-in.jpg" alt="Sign-in fields and SOP access. Choose your actual shift." loading="lazy"><figcaption>Figure 1. Sign-in fields and SOP access. Choose your actual shift.</figcaption></figure>
 <h3>2. Select and load the correct inspection</h3>
 <ol>
 <li>In Inspect, enter Job Number and select the Machine you are running.</li>
@@ -1147,6 +1148,7 @@
 <li>Check the job, machine, part, operation and phase above Inspection Items before entering results.</li>
 </ol>
 <p>Complete and submit the required initial inspection before moving to the next phase. If SPC-Star blocks a phase, read the message and finish the missing inspection. Setup, Startup, In Process, Coil Change, Spool and End of Spool are not interchangeable. Not every operation uses every phase. Do not select an unrelated phase to bypass a blocked inspection.</p>
+<figure class="sop-figure"><img src="/sop-images/load-job.jpg" alt="Check the existing job, fixed part, machine, operation and selected phase before loading." loading="lazy"><figcaption>Figure 2. Check the existing job, fixed part, machine, operation and selected phase before loading.</figcaption></figure>
 <h3>3. Save job data and issue materials</h3>
 <p>Complete the part-specific fields under Job Data. Click Save Job Data and check the confirmation. For Wire Shipment Number, compare the number with the material identification before saving. Job data remains across phases and later sign-ins until changed and saved.</p>
 <p>For drilled needles, save NM Job # on Taperpoint parts or Polisher Job # on Cutting Edge parts once for the job. Do not re-enter an unchanged upstream job number for every inspection. The selected inspection job already identifies the Driller job.</p>
@@ -1157,6 +1159,7 @@
 <li>When material changes, enter the replacement lot in the correct row, select Material change and click Save Material Lot. Check Current lot again.</li>
 </ol>
 <p>Separate rows require separate entries, including internal and supplier lot fields for the same part. Saved lots remain valid across phases and sign-ins until replaced. Do not reissue unchanged lots for every inspection. Ask your line tech or QA to arrange a recorded correction if a saved lot is wrong.</p>
+<figure class="sop-figure"><img src="/sop-images/materials.jpg" alt="Initial material issue before saving. Current lot must show the saved lot afterward." loading="lazy"><figcaption>Figure 3. Initial material issue before saving. Current lot must show the saved lot afterward.</figcaption></figure>
 <h3>4. Enter Machine Counter and Box</h3>
 <p>Enter the current Machine Counter completely. Read the message directly beside it: it shows whether inspection is due or the next count at which it is due. Press Tab or Enter to continue through the displayed inspection order. Different items can have different frequencies; follow their due messages.</p>
 <p>Enter the complete Box # or Tote # as a whole number with each applicable inspection. Use Tab or Enter when finished. These identifiers are not dimensions and do not carry forward from the previous inspection. Do not change a count to force a different inspection schedule.</p>
@@ -1178,6 +1181,8 @@
 </ol>
 <p>For a keyboard-connected indicator, select the sample field and send the reading. If Connect Gauge appears for a configured serial gauge, click it, choose the assigned device and check the connection status. Use Disconnect when finished. If a reading appears in the wrong field or is joined to an existing prefix, stop and ask for help; do not change device settings yourself.</p>
 <p>Where Hole Diameter uses a pin entry, use the assigned gage block and enter the pin used. SPC-Star stores that pin&#39;s configured diameter. Pins 1 through 6 pass; pin 7 fails. Where Removal is calculated, enter the matching Raw and Polished readings and check the calculated result; do not overwrite it.</p>
+<figure class="sop-figure"><img src="/sop-images/front-back.jpg" alt="One variable with separate Front and Back samples. Complete every required section; these blank fields are not a submitted inspection." loading="lazy"><figcaption>Figure 4. One variable with separate Front and Back samples. Complete every required section; these blank fields are not a submitted inspection.</figcaption></figure>
+<figure class="sop-figure"><img src="/sop-images/sample-places.jpg" alt="Multiple places grouped inside each physical sample and named section." loading="lazy"><figcaption>Figure 5. Multiple places grouped inside each physical sample and named section.</figcaption></figure>
 <h3>7. Understand the colored rail</h3>
 <p>Green OK means the current result is acceptable. Yellow WATCH means the configured rule detected drift or a result near a limit. Read its reason and notify your line tech or QA. WATCH alone does not lock inspection; it returns to OK when the configured recovery conditions are met.</p>
 <p>Red means a failed reading or rejected attribute. Corrected entries are evaluated using their new values. Grey NEW or EDIT is not proof of acceptance or submission; read any message and finish or correct the entry.</p>
@@ -1188,6 +1193,7 @@
 <li>Correct the reading immediately and continue that same inspection. User Error does not count as a failed inspection.</li>
 </ol>
 <p>Do not use User Error to accept a genuinely out-of-spec part. If the lock remains or correction is not possible, read the error and ask your line tech or QA. Do not keep trying to submit against an active lock.</p>
+<figure class="sop-figure"><img src="/sop-images/user-error.jpg" alt="Own-entry User Error correction uses Clear Lock without another password." loading="lazy"><figcaption>Figure 6. Own-entry User Error correction uses Clear Lock without another password.</figcaption></figure>
 <h3>9. Record an actual failed inspection</h3>
 <ol>
 <li>Stop entry and call your Line Tech for an actual failed inspection.</li>
@@ -1198,6 +1204,8 @@
 <p>These causes do not allow Clear Lock. Resolve the actual process problem and follow work instructions before starting again. Ending a failed inspection does not authorize release of nonconforming parts.</p>
 <p>After resolving the problem, repeat the failed inspection immediately at the current Machine Counter, even if that count has not changed. Do not wait for the next scheduled count. The failed inspection does not satisfy the requirement; successful submission of the repeat returns it to the normal schedule.</p>
 <p>If the inspection has genuinely failed but no lock is open, the red End Inspection button opens the same failure form. Have the Line Tech enter the details and sign off as above. This records a failure; it is not a cancel or pause button.</p>
+<p>On the manual End Inspection form, the final button is labeled End Inspection as Failed. For an active lock, it is End Failed Inspection. Use the label shown on the form.</p>
+<figure class="sop-figure"><img src="/sop-images/failure-signoff.jpg" alt="Manual End Inspection form. Cause/action and authorized signoff are required; the password is intentionally blank in this example." loading="lazy"><figcaption>Figure 7. Manual End Inspection form. Cause/action and authorized signoff are required; the password is intentionally blank in this example.</figcaption></figure>
 <h3>10. Submit and verify</h3>
 <ol>
 <li>Check Machine Counter, Box # when required, saved job data/materials and every required sample.</li>
@@ -1210,6 +1218,8 @@
 <p>Trend shows saved job readings for the selected variable. Select the variable and chart type to review changes over the job. Job Capability summarizes saved measurements; it does not authorize accepting an individual bad reading. Ask your line tech or QA to investigate a concerning trend.</p>
 <p>Use the Note field on the inspection screen and click Submit Note. Check the save confirmation. Notes remain associated with the job across phases and can explain adjustments, repairs or concerns. Ask QA to review saved records when needed. Notes do not replace the failure form&#39;s cause and action fields.</p>
 <p>Read notes and responses in Job History on the Inspect screen. A note with a new response moves to the top when Job History is loaded again, including after submitting an inspection. The original note keeps its author and date; the response shows who replied and when. Replies do not appear automatically while you leave the screen unchanged. Reload the job when no inspection entry is in progress to check for responses. Operators do not have access to the separate Data reporting tabs.</p>
+<p>If you need to answer a response, post a new Note with the job context. Operators do not have the central Admin Reply control.</p>
+<figure class="sop-figure"><img src="/sop-images/note-response.jpg" alt="The original note retains its author; the response has its own author and time." loading="lazy"><figcaption>Figure 8. The original note retains its author; the response has its own author and time.</figcaption></figure>
 <h3>12. Handoff, connection problems and sign out</h3>
 <p>Before leaving, make sure you received the success confirmations for submitted inspections, material changes and notes. Tell the next operator about unfinished work or unresolved issues. Do not assume an unfinished entry transferred to another device or was submitted; ask QA to confirm saved status before re-entering anything.</p>
 <p>If SPC-Star is offline or reports pending/rejected entries, stop and notify your line tech or QA. After the connection returns, have QA confirm saved status before continuing. Never assume a pending entry is saved.</p>
@@ -1227,6 +1237,7 @@
 <li>Compruebe su nombre arriba. Nunca registre inspecciones en la cuenta de otra persona ni comparta su contraseña.</li>
 </ol>
 <p>Para cambiar la contraseña, seleccione Change password en la pantalla inicial. Introduzca usuario, contraseña actual y la nueva dos veces; pulse Save password. Si no puede entrar, solicite a QA un restablecimiento.</p>
+<figure class="sop-figure"><img src="/sop-images/sign-in.jpg" alt="Campos de acceso y SOP. Seleccione el turno real." loading="lazy"><figcaption>Figura 1. Campos de acceso y SOP. Seleccione el turno real.</figcaption></figure>
 <h3>2. Seleccionar y cargar la inspección correcta</h3>
 <ol>
 <li>En Inspect, introduzca Job Number y seleccione la Machine que utiliza.</li>
@@ -1236,6 +1247,7 @@
 <li>Verifique trabajo, máquina, pieza, operación y fase sobre Inspection Items antes de registrar resultados.</li>
 </ol>
 <p>Complete y envíe la inspección inicial requerida antes de pasar a la siguiente fase. Si SPC-Star bloquea una fase, lea el mensaje y termine la inspección pendiente. Setup, Startup, In Process, Coil Change, Spool y End of Spool no son intercambiables. No todas las operaciones usan todas las fases. No seleccione una fase ajena para evitar el bloqueo.</p>
+<figure class="sop-figure"><img src="/sop-images/load-job.jpg" alt="Compruebe trabajo, pieza asignada, máquina, operación y fase antes de cargar." loading="lazy"><figcaption>Figura 2. Compruebe trabajo, pieza asignada, máquina, operación y fase antes de cargar.</figcaption></figure>
 <h3>3. Guardar datos del trabajo y lotes</h3>
 <p>Complete los campos específicos en Job Data. Pulse Save Job Data y compruebe la confirmación. Para Wire Shipment Number, compare el número con la identificación del material. Los datos permanecen entre fases e inicios de sesión hasta que se cambien y guarden.</p>
 <p>Para agujas perforadas, guarde NM Job # para piezas Taperpoint o Polisher Job # para piezas Cutting Edge una vez por trabajo. No vuelva a introducir un número sin cambios en cada inspección. El trabajo seleccionado ya identifica el trabajo de perforado.</p>
@@ -1246,6 +1258,7 @@
 <li>Cuando cambie el material, introduzca el nuevo lote en su fila, seleccione Material change y pulse Save Material Lot. Revise Current lot nuevamente.</li>
 </ol>
 <p>Cada fila requiere su propio dato, incluso los campos de lote interno y de proveedor de la misma pieza. Los lotes guardados siguen vigentes entre fases y sesiones hasta reemplazarlos. No vuelva a registrar un lote sin cambios en cada inspección. Pida al técnico o QA una corrección registrada si un lote guardado es incorrecto.</p>
+<figure class="sop-figure"><img src="/sop-images/materials.jpg" alt="Entrega inicial antes de guardar. Current lot debe mostrar después el lote guardado." loading="lazy"><figcaption>Figura 3. Entrega inicial antes de guardar. Current lot debe mostrar después el lote guardado.</figcaption></figure>
 <h3>4. Introducir Machine Counter y Box</h3>
 <p>Introduzca el Machine Counter completo. Lea el mensaje inmediatamente a su lado: indica si corresponde inspeccionar o el próximo conteo requerido. Tab o Enter continúa según el orden mostrado. Distintos elementos pueden tener frecuencias diferentes; siga sus mensajes.</p>
 <p>Introduzca Box # o Tote # completo como número entero en cada inspección aplicable. Use Tab o Enter al terminar. Son identificadores, no dimensiones, y no se conservan de la inspección anterior. No cambie un conteo para forzar otro calendario de inspección.</p>
@@ -1267,6 +1280,8 @@
 </ol>
 <p>Para un indicador conectado como teclado, seleccione la muestra y transmita la lectura. Si aparece Connect Gauge para un medidor serial configurado, púlselo, elija el dispositivo asignado y compruebe su estado. Use Disconnect al terminar. Si el dato aparece en otro campo o unido a un prefijo, deténgase y pida ayuda; no cambie la configuración del dispositivo.</p>
 <p>Cuando Hole Diameter use entrada de pasador, utilice el bloque asignado e introduzca el pasador usado. SPC-Star guarda su diámetro configurado. Los pasadores 1 a 6 pasan; el 7 falla. Cuando Removal sea calculado, introduzca Raw y Polished correspondientes y revise el resultado; no lo sobrescriba.</p>
+<figure class="sop-figure"><img src="/sop-images/front-back.jpg" alt="Una variable con muestras Front y Back separadas. Complete cada sección; estos campos vacíos no son una inspección enviada." loading="lazy"><figcaption>Figura 4. Una variable con muestras Front y Back separadas. Complete cada sección; estos campos vacíos no son una inspección enviada.</figcaption></figure>
+<figure class="sop-figure"><img src="/sop-images/sample-places.jpg" alt="Varios lugares agrupados dentro de cada muestra física y sección." loading="lazy"><figcaption>Figura 5. Varios lugares agrupados dentro de cada muestra física y sección.</figcaption></figure>
 <h3>7. Interpretar la franja de color</h3>
 <p>Verde OK significa resultado actual aceptable. Amarillo WATCH indica deriva o proximidad a un límite según la regla configurada. Lea la razón y avise al técnico o QA. WATCH por sí solo no bloquea; vuelve a OK al cumplir la recuperación configurada.</p>
 <p>Rojo significa lectura fallida o atributo rechazado. Una corrección se evalúa con el nuevo valor. Gris NEW o EDIT no confirma aceptación ni envío; lea el mensaje y complete o corrija la entrada.</p>
@@ -1277,6 +1292,7 @@
 <li>Corrija la lectura inmediatamente y continúe la misma inspección. User Error no cuenta como inspección fallida.</li>
 </ol>
 <p>No use User Error para aceptar producto realmente fuera de especificación. Si el bloqueo permanece o no puede corregir, lea el mensaje y consulte al técnico o QA. No siga intentando enviar contra un bloqueo activo.</p>
+<figure class="sop-figure"><img src="/sop-images/user-error.jpg" alt="User Error propio usa Clear Lock sin otra contraseña." loading="lazy"><figcaption>Figura 6. User Error propio usa Clear Lock sin otra contraseña.</figcaption></figure>
 <h3>9. Registrar una inspección realmente fallida</h3>
 <ol>
 <li>Detenga la entrada y llame al Line Tech por una falla real.</li>
@@ -1287,6 +1303,8 @@
 <p>Estas categorías no permiten Clear Lock. Resuelva el problema real y siga las instrucciones antes de comenzar de nuevo. Terminar una inspección fallida no autoriza liberar producto no conforme.</p>
 <p>Después de resolver el problema, repita la inspección inmediatamente con el Machine Counter actual, aunque no haya cambiado. No espere el próximo conteo programado. Una falla no satisface el requisito; enviar correctamente la repetición restablece el calendario normal.</p>
 <p>Si realmente falló pero no hay bloqueo abierto, End Inspection rojo abre el mismo formulario. El Line Tech introduce los detalles y aprueba como se indicó. Registra una falla; no sirve para cancelar o pausar.</p>
+<p>En el formulario de final manual el botón se llama End Inspection as Failed; con bloqueo activo se llama End Failed Inspection. Use el botón que aparece en ese formulario.</p>
+<figure class="sop-figure"><img src="/sop-images/failure-signoff.jpg" alt="Formulario de final manual. Requiere causa/acción y aprobación autorizada; la contraseña se deja vacía en el ejemplo." loading="lazy"><figcaption>Figura 7. Formulario de final manual. Requiere causa/acción y aprobación autorizada; la contraseña se deja vacía en el ejemplo.</figcaption></figure>
 <h3>10. Enviar y verificar</h3>
 <ol>
 <li>Revise Machine Counter, Box # cuando corresponda, datos/lotes guardados y todas las muestras.</li>
@@ -1299,6 +1317,8 @@
 <p>Trend muestra lecturas guardadas del trabajo para la variable seleccionada. Elija variable y tipo de gráfico para revisar cambios. Job Capability resume mediciones; no autoriza aceptar una lectura mala. Consulte al técnico o QA sobre tendencias preocupantes.</p>
 <p>Use el campo Note de la pantalla de inspección y pulse Submit Note. Compruebe la confirmación. Las notas permanecen asociadas al trabajo entre fases y explican ajustes, reparaciones o problemas. Solicite a QA revisar registros guardados cuando haga falta. No sustituyen causa y acción en el formulario de falla.</p>
 <p>Lea notas y respuestas en Job History de Inspect. Una nota con respuesta nueva pasa al principio cuando se carga nuevamente Job History, incluso después de enviar una inspección. La nota conserva autor y fecha; la respuesta muestra quién respondió y cuándo. Las respuestas no aparecen automáticamente mientras la pantalla permanece sin actualizar. Recargue el trabajo cuando no esté introduciendo una inspección para revisar respuestas. Los operadores no tienen acceso a las pestañas de informes de Data.</p>
+<p>Para responder a una aclaración, publique una nueva Note con el contexto del trabajo. Operator no tiene el control Reply central de Admin.</p>
+<figure class="sop-figure"><img src="/sop-images/note-response.jpg" alt="La nota conserva su autor; la respuesta muestra autor y fecha propios." loading="lazy"><figcaption>Figura 8. La nota conserva su autor; la respuesta muestra autor y fecha propios.</figcaption></figure>
 <h3>12. Relevo, conexión y salida</h3>
 <p>Antes de salir, confirme que recibió mensajes de éxito para inspecciones enviadas, cambios de material y notas. Informe trabajo incompleto o problemas pendientes. No suponga que una entrada sin terminar se transfirió a otro equipo o fue enviada; solicite a QA confirmar su estado antes de repetirla.</p>
 <p>Si SPC-Star está sin conexión o indica entradas pendientes/rechazadas, deténgase y avise al técnico o QA. Al volver la conexión, solicite a QA confirmar lo guardado antes de continuar. Una entrada pendiente no confirma guardado.</p>
@@ -1333,6 +1353,7 @@
 <li>Ask QA to review earlier saved inspections or failure records when those records are needed for troubleshooting.</li>
 </ol>
 <p>The part/job fields suggest matching records. If the intended job is missing, confirm the numbers and access with QA; do not choose an unrelated job or phase to obtain an entry screen.</p>
+<figure class="sop-figure"><img src="/sop-images/load-job.jpg" alt="Check the existing job, fixed part, machine, operation and selected phase before loading." loading="lazy"><figcaption>Figure 1. Check the existing job, fixed part, machine, operation and selected phase before loading.</figcaption></figure>
 <h3>3. Confirm job data and materials</h3>
 <p>Check required job data and Save Job Data confirmation. Verify Wire Shipment Number against the material identification. Saved job data persists across phases and sign-ins until changed and saved.</p>
 <p>Drilled Taperpoint parts retain NM Job #; drilled Cutting Edge parts retain Polisher Job #. Save the upstream job number once and update it only when it changes. The selected job identifies the Driller job.</p>
@@ -1358,6 +1379,7 @@
 </ol>
 <p>User Error does not count as a failed inspection or a separate lock-clear event. The corrected inspection must still be submitted. If the clear or submission is rejected, read the returned message; a closed panel alone is not proof the server accepted the request.</p>
 <p>Refresh Lock Status checks the current server lock. Reset Unlock Form clears the form entries, not the lock. Neither bypasses a failed inspection.</p>
+<figure class="sop-figure"><img src="/sop-images/user-error.jpg" alt="Own-entry User Error correction uses Clear Lock without another password." loading="lazy"><figcaption>Figure 2. Own-entry User Error correction uses Clear Lock without another password.</figcaption></figure>
 <h3>7. End a genuinely failed inspection</h3>
 <ol>
 <li>Select Machine, Tooling or Material according to the actual problem.</li>
@@ -1368,6 +1390,8 @@
 </ol>
 <p>Clear Lock is unavailable for these categories. If there is no active lock but the current inspection has failed, use the red End Inspection button and complete its failure form. It is not a cancel button for an unfinished draft that has not failed. A failed ending does not authorize release of bad product.</p>
 <p>The Line Tech enters the failure details and signs off. An operator may do this only with supervisor-approved Line Tech access assigned to their account. After the problem is resolved, repeat immediately using the current Machine Counter, including the same count as the failure. The repeat remains due until a successful inspection; unrelated items retain their own frequencies.</p>
+<p>On the manual End Inspection form, the final button is labeled End Inspection as Failed. For an active lock, it is End Failed Inspection. Use the label shown on the form.</p>
+<figure class="sop-figure"><img src="/sop-images/failure-signoff.jpg" alt="Manual End Inspection form. Cause/action and authorized signoff are required; the password is intentionally blank in this example." loading="lazy"><figcaption>Figure 3. Manual End Inspection form. Cause/action and authorized signoff are required; the password is intentionally blank in this example.</figcaption></figure>
 <h3>8. Verify submission and numbering</h3>
 <p>Have the operator finish required entries, click Submit Inspection and check the success message. If success is not confirmed, stop and ask QA to check the saved status. Saved individual readings are not a submitted inspection.</p>
 <p>Numbers continue separately for the job, part, operation and phase across sign-ins. Submitted completions and explicitly ended failures count; unsubmitted drafts do not. Investigate apparent duplicates before making replacement entries. After quantity-based submission, check the next-due message against each item&#39;s frequency.</p>
@@ -1377,6 +1401,7 @@
 <p>Job Capability summarizes saved readings across phases and machines for that job/operation/variable. Read the data counts and limits before drawing conclusions. A blank index can mean insufficient data, zero variation, a one-sided specification or conflicting limits. Capability never authorizes accepting an individual bad part.</p>
 <p>Use the inspection screen&#39;s Note field and Submit Note for adjustments, findings and unresolved concerns. Check the save confirmation. Notes remain associated with the job across phases. Ask QA to retrieve saved notes or export records when needed.</p>
 <p>Job History on Inspect shows notes and responses. When history loads again, including after an inspection is submitted, a note with a new response moves to the top. The note keeps its original author/date; each response shows its own author/date. Responses do not update automatically. Reload the job when no entry is in progress to check for replies. Ask QA to respond through the central notes list.</p>
+<figure class="sop-figure"><img src="/sop-images/note-response.jpg" alt="The original note retains its author; the response has its own author and time." loading="lazy"><figcaption>Figure 4. The original note retains its author; the response has its own author and time.</figcaption></figure>
 <h3>10. Escalate and hand off</h3>
 <p>Escalate repeated failures, wrong requirements, missing measurements, unexpected numbering, incorrect material identities, device errors, failed submissions or unavailable correction fields. Give QA the job, part, operation, phase, inspection number, item, value, message and time. Do not reconstruct missing records or guess data.</p>
 <p>For pending/offline entries, ask QA to verify saved status after connection returns. Before switching computers or handing off, check submission confirmations and communicate unfinished work. Sign Out before the next person uses the station.</p>
@@ -1395,6 +1420,7 @@
 <li>Solicite a QA revisar inspecciones o fallas anteriores cuando esos registros sean necesarios para investigar.</li>
 </ol>
 <p>Los campos de pieza/trabajo sugieren registros relacionados. Si no aparece el trabajo, confirme números y acceso con QA; no seleccione un trabajo o fase ajeno para obtener una pantalla.</p>
+<figure class="sop-figure"><img src="/sop-images/load-job.jpg" alt="Compruebe trabajo, pieza asignada, máquina, operación y fase antes de cargar." loading="lazy"><figcaption>Figura 1. Compruebe trabajo, pieza asignada, máquina, operación y fase antes de cargar.</figcaption></figure>
 <h3>3. Confirmar datos y materiales</h3>
 <p>Revise datos requeridos y confirmación de Save Job Data. Compare Wire Shipment Number con la identificación del material. Los datos permanecen entre fases y sesiones hasta cambiarlos y guardarlos.</p>
 <p>Las piezas Taperpoint perforadas conservan NM Job #; las Cutting Edge perforadas conservan Polisher Job #. Guarde ese número una vez y actualícelo solo cuando cambie. El trabajo seleccionado identifica el trabajo de perforado.</p>
@@ -1420,6 +1446,7 @@
 </ol>
 <p>User Error no cuenta como falla ni evento separado de liberación. La inspección corregida todavía debe enviarse. Si la liberación o envío se rechaza, lea el mensaje; cerrar el panel no prueba aceptación del servidor.</p>
 <p>Refresh Lock Status consulta el bloqueo del servidor. Reset Unlock Form borra campos del formulario, no el bloqueo. Ninguno evita una falla.</p>
+<figure class="sop-figure"><img src="/sop-images/user-error.jpg" alt="User Error propio usa Clear Lock sin otra contraseña." loading="lazy"><figcaption>Figura 2. User Error propio usa Clear Lock sin otra contraseña.</figcaption></figure>
 <h3>7. Terminar una inspección realmente fallida</h3>
 <ol>
 <li>Seleccione Machine, Tooling o Material según el problema real.</li>
@@ -1430,6 +1457,8 @@
 </ol>
 <p>Estas categorías no permiten Clear Lock. Sin bloqueo activo, use End Inspection rojo y complete el formulario si realmente falló. No sirve para cancelar un borrador sin falla. Terminar una inspección fallida no autoriza liberar producto malo.</p>
 <p>El Line Tech introduce detalles y aprueba la falla. Un operador solo puede hacerlo con acceso Line Tech aprobado por su supervisor y asignado a su cuenta. Después de resolver el problema, repita inmediatamente con el Machine Counter actual, incluso el mismo conteo. La repetición queda pendiente hasta completar una inspección aprobada; otros elementos conservan sus frecuencias.</p>
+<p>En el formulario de final manual el botón se llama End Inspection as Failed; con bloqueo activo se llama End Failed Inspection. Use el botón que aparece en ese formulario.</p>
+<figure class="sop-figure"><img src="/sop-images/failure-signoff.jpg" alt="Formulario de final manual. Requiere causa/acción y aprobación autorizada; la contraseña se deja vacía en el ejemplo." loading="lazy"><figcaption>Figura 3. Formulario de final manual. Requiere causa/acción y aprobación autorizada; la contraseña se deja vacía en el ejemplo.</figcaption></figure>
 <h3>8. Verificar envío y numeración</h3>
 <p>El operador completa lo requerido, pulsa Submit Inspection y comprueba confirmación de éxito. Si no se confirma, deténgase y solicite a QA revisar el estado guardado. Lecturas individuales no equivalen a inspección enviada.</p>
 <p>La numeración continúa por trabajo, pieza, operación y fase entre sesiones. Cuentan envíos completados y fallas terminadas explícitamente; borradores no. Investigue aparentes duplicados antes de reemplazarlos. Después de una inspección por cantidad, revise el próximo conteo según la frecuencia de cada elemento.</p>
@@ -1439,6 +1468,7 @@
 <p>Job Capability resume lecturas guardadas entre fases/máquinas para el trabajo/operación/variable. Revise cantidades y límites antes de concluir. Un índice vacío puede significar pocos datos, variación cero, especificación unilateral o límites incompatibles. Capacidad no autoriza aceptar una pieza mala.</p>
 <p>Use el campo Note de inspección y Submit Note para ajustes, hallazgos y pendientes. Compruebe confirmación. Las notas permanecen asociadas al trabajo entre fases. Solicite a QA recuperar notas guardadas o exportar registros cuando haga falta.</p>
 <p>Job History en Inspect muestra notas y respuestas. Al cargar nuevamente el historial, incluso después de enviar una inspección, una nota con respuesta nueva aparece al principio. La nota conserva autor y fecha; cada respuesta muestra su autor y fecha. No se actualiza automáticamente. Recargue el trabajo cuando no haya entradas en curso para revisar respuestas. Para responder desde la lista central de notas, solicite a QA.</p>
+<figure class="sop-figure"><img src="/sop-images/note-response.jpg" alt="La nota conserva su autor; la respuesta muestra autor y fecha propios." loading="lazy"><figcaption>Figura 4. La nota conserva su autor; la respuesta muestra autor y fecha propios.</figcaption></figure>
 <h3>10. Escalar y entregar el puesto</h3>
 <p>Avise a QA sobre fallas repetidas, requisitos incorrectos, datos faltantes, numeración inesperada, materiales incorrectos, errores del dispositivo o de envío y campos no editables. Indique trabajo, pieza, operación, fase, inspección, elemento, valor, mensaje y hora. No reconstruya registros ni adivine datos.</p>
 <p>Después de entradas pendientes/sin conexión, solicite a QA verificar lo guardado al volver el servicio. Antes de cambiar equipo o entregar el puesto, revise confirmaciones e informe trabajo incompleto. Pulse Sign Out antes del siguiente usuario.</p>
@@ -1465,7 +1495,8 @@
 <p>Sign in using your own username/password and actual shift. Check the displayed user. Change password is on the sign-in page; enter current and new passwords, confirm and Save password.</p>
 <p>Inspect is the production-entry screen. Setup provides Parts &amp; Inspections, Users, Machines and Rules according to permissions. Data provides Ledger, Part Quality, Charts and Top Issues. Use the Operator SOP for the full inspection process and the Line Tech SOP for troubleshooting. Never borrow credentials for an unavailable function.</p>
 <p>QA can export information. Data and configuration imports are not available to QA.</p>
-<p>Admin provides Notes and Change History for QA. QA - Read only can view and export Data but cannot edit inspection records, maintain setup, or post responses in Admin &gt; Notes. The maintenance and correction steps below require regular QA access.</p>
+<p>Admin provides Notes and Change History for QA.</p>
+<p>QA - Read only: You can view and export Data and create certs in Data &gt; Cert. You cannot enter inspections, change saved records, maintain setup, import data or configuration, or respond in Admin &gt; Notes. The setup, correction and signoff steps below require regular QA access.</p>
 <h3>2. Review an inspection with an operator</h3>
 <p>Confirm Job Number, Machine, Part Number, Operation and Inspection Phase, then Load Inspection. An existing job keeps its assigned part. Changing operation clears the phase selection; select an applicable phase explicitly. Complete the required initial inspection before advancing phases. Do not use another operation/phase to bypass a blocked load.</p>
 <p>Check Save Job Data and Save Material Lot confirmations. Issue required initial lots with Material issue at job start; use Material change for replacements. Job data and lots persist across phases and sign-ins until changed and saved. Distinguish each material field by name as well as part number, especially supplier/internal lot fields. Verify Current lot after saving.</p>
@@ -1484,6 +1515,7 @@
 </ol>
 <p>End Inspection opens the failure form when no lock is active. It is not a cancel button. A manual ending records that the operator ended the inspection and the supplied reason; partial readings are not listed as the failure cause. Follow the separate process for nonconforming product; the software does not authorize product release. Refresh Lock Status rechecks the server; Reset Unlock Form clears the form, not the lock. Investigate any returned rejection instead of assuming success.</p>
 <p>A failed inspection remains due for an immediate repeat after resolving the problem. Use the current Machine Counter, even if unchanged; do not wait for the next scheduled count. A successful repeat restores the normal schedule. Checks not involved in the failed inspection keep their own frequencies.</p>
+<p>On the manual End Inspection form, the final button is labeled End Inspection as Failed. For an active lock, it is End Failed Inspection. Use the label shown on the form.</p>
 <h3>4. Maintain Parts &amp; Inspections</h3>
 <ol>
 <li>Open Setup &gt; Parts &amp; Inspections. Choose the existing part under Edit Existing Part and Load Part before editing.</li>
@@ -1497,13 +1529,27 @@
 <p>Verify changes against the current approved source, not an old setup export or backup. Export Parts &amp; Inspections provides a setup copy; QA does not import configuration.</p>
 <p>A minimum-only reading passes at or above LSL; a maximum-only reading passes at or below USL; two-sided readings at either limit pass. Preserve limit decimals rather than adding precision workarounds. Clear resets the setup form without saving.</p>
 <p>Follow source sheets and confirmed operating decisions for phases. Test Polish is a separate operation. Multiple sides/locations need their own readings. One attribute lot choice does not reduce the physical sample requirement.</p>
+<h4>4.1 Set sampling and phase requirements</h4>
+<ol>
+<li>Choose Standard for an unsectioned item, Front / Back for two named sides, or Upper / Lower for those named sections. Keep one source variable together; do not duplicate it merely to label its sections.</li>
+<li>Set Measurements / sample to the number of readings taken at different places on each piece. Do not count those places as additional physical pieces. For an attribute, the control remains one and the screen collects a Result for each applicable section.</li>
+<li>For each required phase, check Use and enter Samples / section. This is the quantity in each named section, not a number to double again. Compare the Sampling summary&#39;s section quantities, total pieces and total readings/results with the approved source. If the source describes several measurements on one piece, confirm the operator screen groups those places within that sample.</li>
+<li>Choose Frequency type, Frequency, First due and Unit according to that phase&#39;s approved requirement. Event requirements such as Tool change or Start of job are not quantity intervals. Do not copy an In Process frequency into every phase.</li>
+<li>Use Order or Move variable up/down to put items in the required inspection order. Verify Box/Tote/Serial in every applicable phase and at the required position. These identifiers are whole-number, per-inspection entries, not persistent upstream job data.</li>
+<li>Keep operator instructions focused on the physical check. Do not duplicate sample quantities or frequencies in Requirement / context when the phase-specific display already states them. Preserve source-required methods and instructions.</li>
+<li>Click Save Part Inspection once for the intended configuration. Read the result. The save is all-or-nothing; after an error, correct the reported fields and reload to verify the saved state. Do not assume an unsaved screen represents the stored plan.</li>
+</ol>
+<figure class="sop-figure"><img src="/sop-images/part-load.jpg" alt="Load the intended existing part before editing its configuration." loading="lazy"><figcaption>Figure 1. Load the intended existing part before editing its configuration.</figcaption></figure>
+<figure class="sop-figure"><img src="/sop-images/variable-phases.jpg" alt="Phase-specific samples, totals and frequency controls. Verify them against the approved source, not these training quantities." loading="lazy"><figcaption>Figure 2. Phase-specific samples, totals and frequency controls. Verify them against the approved source, not these training quantities.</figcaption></figure>
 <h3>5. Maintain Users and Machines</h3>
 <p>In Users, expand the appropriate access-level group and select an account, or select New User. Enter username, an available access level, shift and allowed product groups. Save User and check the result. Only assign access levels offered to your account. Reset Password applies to the selected user; provide it only to that person. Use Delete User only for intentional account maintenance, not correcting inspection records. Do not create shared accounts or assign access beyond the person&#39;s work/training. Export Users provides a reference list; bulk import is not a QA function.</p>
 <p>Assign Line Tech access to an operator only after their supervisor approves it. Use the person&#39;s own account; do not share a Line Tech login to obtain signoff.</p>
 <p>In Machines, select a machine or New Machine. Check Machine ID, Description and Allowed product groups. Blank group restrictions allow all groups. Save Machine, then verify the operator&#39;s available list. Select Keyboard input or Serial text gauge to match the equipment; use the device&#39;s specified baud rate, not a guess. Export Machines provides a reference list. Delete removes a machine record, not job history.</p>
+<figure class="sop-figure"><img src="/sop-images/user-groups.jpg" alt="Users are organized by access level. Open the intended group and account." loading="lazy"><figcaption>Figure 3. Users are organized by access level. Open the intended group and account.</figcaption></figure>
 <h3>6. Select a drift rule</h3>
 <p>In Setup &gt; Rules, choose Global default rule set and Save Global Rule. The current setup uses this global rule throughout. Review Details before selecting a rule. A global change may affect many parts; variable setup does not offer a separate rule selector.</p>
 <p>Spec Limit Only checks measured values against specifications without drift patterns. No Automatic Rule disables measured-variable automatic checks and must not be selected casually; rejected attributes still lock. Other families use their displayed patterns and data requirements. Do not invent control limits for a rule.</p>
+<figure class="sop-figure"><img src="/sop-images/global-rule.jpg" alt="The Global default rule set is saved separately from the Custom Rule protocol settings." loading="lazy"><figcaption>Figure 4. The Global default rule set is saved separately from the Custom Rule protocol settings.</figcaption></figure>
 <h3>7. Configure Custom Rule</h3>
 <p>Click Configure on Custom Rule. Set its name and the following controls, then review the summary and Save Custom Protocol:</p>
 <ol>
@@ -1527,6 +1573,15 @@
 <li>Export XLSX exports the selected review. Check filters and use Job Notes for saved notes from the selected job/date scope, including other phases.</li>
 </ol>
 <p>Numbering continues by job, part, operation and phase across sign-ins. Only submitted completions and explicitly ended failures count. Unsubmitted readings cannot become invented completions. Partial failures contain only readings actually taken. Escalate missing links; do not reconstruct them from timestamps.</p>
+<h4>8.1 Correct a saved reading, counter or material lot</h4>
+<ol>
+<li>Load the exact job and open the relevant Details. Verify the saved user/time, operation, phase, variable and sample/location before selecting an edit.</li>
+<li>For a reading, change only the intended value or available phase field and click that row&#39;s Save. Enter the factual reason in the prompt. Wait for Inspection entry updated, then review the reloaded value. Do not rewrite a genuine production failure as an entry mistake.</li>
+<li>For a completed inspection&#39;s Machine Counter in Ledger Details, change the counter, click its Save and provide the reason. Verify Machine Counter updated and the refreshed record. For failed notices or the inspection-side workflow, use Edit Machine Count in Inspect &gt; Job History, enter Correct Machine Count and Reason for correction, then Save Count.</li>
+<li>For a material lot, locate its material-history entry and choose Edit Lot. Follow its correction prompts, provide the reason and verify the saved lot and history. Do not change a material&#39;s part identity or create a replacement issue to conceal an incorrect saved entry.</li>
+<li>If an edit is rejected or a record/link is missing, read the error and escalate. Do not invent a new completion, change unrelated records, or repeatedly save without checking the current state.</li>
+</ol>
+<figure class="sop-figure"><img src="/sop-images/ledger-filters.jpg" alt="Common reporting filters. Run the selected report after changing them." loading="lazy"><figcaption>Figure 5. Common reporting filters. Run the selected report after changing them.</figcaption></figure>
 <h3>9. Data &gt; Part Quality</h3>
 <p>Enter Part and optional Job, Operation, Phase, Machine, Shift and dates, then Load Summary. Read finalized-inspection totals and variable rows in inspection order. Find variable narrows the table.</p>
 <p>Select a variable row or use the Variable selector for its failures. Review phase, readings, violation, cause category, cause details, action, notes, job, machine, counter and operator. Previous/Next shows more failures for that variable rather than every failure in the system.</p>
@@ -1536,6 +1591,7 @@
 <p>Individuals and Run Chart show readings in order. Moving Range shows adjacent changes; Histogram shows distribution; Control / Spec Limits shows configured boundaries. The legend marks normal, yellow WATCH and red failed measurements. A red point means that measurement failed, not all readings in the inspection.</p>
 <p>Job Capability displays minimum, maximum, mean, standard deviation and available Cp/Cpk/Pp/Ppk. The inspection panel and Ledger job summary include saved readings across phases/machines for the same job, operation and variable. Genuine failures remain; unsubmitted drafts are not completed data. Compare identical filters and limits before comparing reports.</p>
 <p>Cp/Cpk use within-inspection variation; Pp/Ppk use overall variation. Missing limits, little data, zero variation or differing phase limits can leave indices blank. One-sided specs can support Cpk/Ppk but not two-sided Cp/Pp. Indices are not a global pass/fail verdict or product-release authorization; review stability and process suitability.</p>
+<figure class="sop-figure"><img src="/sop-images/chart-report.jpg" alt="A report of individual training readings with configured limits. Hover over a point in the software for its details." loading="lazy"><figcaption>Figure 6. A report of individual training readings with configured limits. Hover over a point in the software for its details.</figcaption></figure>
 <h3>11. Top Issues and exports</h3>
 <p>In Data &gt; Top Issues, select the available part/job/machine/shift/variable/date filters and result limit, then Run Top Issues. Use it for recurring out-of-spec or rejected-attribute events. Custom WATCH and User Error corrections are excluded. Review explanations in Ledger or Part Quality.</p>
 <p>Ledger &gt; Export XLSX provides detailed inspection records and Job Notes.</p>
@@ -1547,9 +1603,35 @@
 <li>The original author, note and date remain unchanged. Responses cannot be edited or deleted here. The operator sees the response under that note in Inspect &gt; Job History after history loads again, including after submitting an inspection. It does not appear automatically on an unchanged screen.</li>
 </ol>
 <p>Notes do not replace failure Cause details or Action taken. A response provides information; it does not clear a lock, correct a reading or complete an inspection.</p>
+<figure class="sop-figure"><img src="/sop-images/admin-note-reply.jpg" alt="Read the note and previous replies before sending a response. The example response has not been sent." loading="lazy"><figcaption>Figure 7. Read the note and previous replies before sending a response. The example response has not been sent.</figcaption></figure>
 <h3>13. Review Change History</h3>
 <p>Open Admin &gt; Change History. Filter by Search, Changed by, Area, Part, From or To, then click Show Changes. Review who saved the change, when, what was changed and the old/new values where provided. Use Previous/Next for more entries or Export CSV for the selected results. Imports appear as summary entries. This view is read-only; it does not undo changes. Unsaved form edits are not logged.</p>
-<h3>14. Save, escalate and sign out</h3>
+<h3>14. Create Ethicon COAs</h3>
+<ol>
+<li>Open Data &gt; Cert. Choose Ethicon COA under Cert type.</li>
+<li>Choose the correct COA family: CE / QF-E112 or TP / QF-E113.</li>
+<li>Under Ethicon shipment workbook, choose the approved shipment file. Under Bihler shipment master, choose the matching master file. Use the files for the shipment being certified, not an older file with a similar name.</li>
+<li>Click Preview COAs. Read the counts of Ready and Blocked groups.</li>
+<li>For each group, compare Part / Wire, Job, Shipment quantity, PO / Date, available In Process Data and Messages with the shipment records.</li>
+<li>If a group is Blocked, read its message and ask QA or a System Manager to resolve the missing or inconsistent information. Do not substitute another job, wire lot or measurement to enable Generate.</li>
+<li>Click Generate on the intended Ready group. Wait for the generated-file message and download.</li>
+<li>Open the downloaded workbook. Confirm the customer form/family, part, job, wire shipment, quantity, purchase order, date and reported results against the intended shipment. Resolve discrepancies before using the cert.</li>
+</ol>
+<p>Certificate file uploads are allowed for this role. They are inputs to the cert workflow, not permission to import or change SPC-Star setup. Certificate preparation does not itself release product or replace your organization&#39;s approval requirements. Failed or scrapped product is not made acceptable by generating a file. Do not infer a cert&#39;s data selection from a general Charts or Job Capability report.</p>
+<figure class="sop-figure"><img src="/sop-images/cert-ethicon.jpg" alt="Ethicon COA inputs and Preview COAs. Select the correct family and both shipment files." loading="lazy"><figcaption>Figure 8. Ethicon COA inputs and Preview COAs. Select the correct family and both shipment files.</figcaption></figure>
+<h3>15. Create Weld Pin certs</h3>
+<ol>
+<li>In Data &gt; Cert, choose Weld Pin Cert.</li>
+<li>Choose the approved Weld Pin request workbook and its matching Full-job Keyence CSV.</li>
+<li>Click Preview Weld Pin Cert.</li>
+<li>Compare every selected Box / Lot, Tote, Quantity, Keyence Set, Delta E result and Message with the request and measurement records.</li>
+<li>Resolve any Blocked box with QA. Generation remains unavailable while a selected box is blocked; do not remove a required box simply to obtain a cert.</li>
+<li>When the selected boxes are Ready, click Generate Weld Pin Cert. Wait for the generated-file message and download.</li>
+<li>Open the workbook and check the customer/request information, selected boxes, lots, quantities and reported results before using it.</li>
+</ol>
+<p>If files are rejected, read the error and obtain the correct source file. Do not alter a controlled shipment file or measurement to force the preview to pass.</p>
+<figure class="sop-figure"><img src="/sop-images/cert-weld-pin.jpg" alt="Weld Pin request and full-job Keyence inputs. Preview before generating." loading="lazy"><figcaption>Figure 9. Weld Pin request and full-job Keyence inputs. Preview before generating.</figcaption></figure>
+<h3>16. Save, escalate and sign out</h3>
 <p>Read every save confirmation. Escalate problems with job, part, operation, phase, inspection number, item, actual value, time and message. Pending/offline readings are not submitted inspections. Do not delete history, invent entries or change specs to bypass a failure.</p>
 <p>Before handoff, save notes and corrections and communicate unresolved problems. Sign Out when finished.</p>
 <p>A browser refresh or routine server restart normally preserves a valid sign-in. If Sign In Required appears, enter your own password in that prompt. Current entries remain on screen. Retry the interrupted action after signing in; the software does not automatically replay a failed save or submission. Do not refresh or sign out to dismiss the prompt and risk losing unsaved work.</p>
@@ -1560,7 +1642,8 @@
 <p>Entre con su usuario/contraseña y turno real. Compruebe el usuario mostrado. Change password está en la pantalla inicial; complete contraseñas actual/nueva y confirmación, luego Save password.</p>
 <p>Inspect es la pantalla de producción. Setup ofrece Parts &amp; Inspections, Users, Machines y Rules según permisos. Data ofrece Ledger, Part Quality, Charts y Top Issues. Use el SOP del operador para inspeccionar y el del técnico para resolver problemas. No tome credenciales prestadas. Los nombres de controles se conservan como aparecen en el programa.</p>
 <p>QA puede exportar información. La importación de datos y configuración no está disponible para QA.</p>
-<p>Admin ofrece Notes y Change History para QA. QA - Read only puede consultar y exportar Data, pero no editar registros, mantener configuración ni responder en Admin &gt; Notes. Los pasos de mantenimiento y corrección siguientes requieren acceso QA regular.</p>
+<p>Admin ofrece Notes y Change History para QA.</p>
+<p>QA - Read only: Puede consultar y exportar Data y crear certificados en Data &gt; Cert. No puede introducir inspecciones, cambiar registros guardados, mantener configuración, importar datos o configuración ni responder en Admin &gt; Notes. Los pasos de configuración, corrección y aprobación siguientes requieren acceso QA regular.</p>
 <h3>2. Revisar con el operador</h3>
 <p>Confirme Job Number, Machine, Part Number, Operation e Inspection Phase; pulse Load Inspection. Un trabajo existente conserva su pieza asignada. Cambiar Operation borra la fase; seleccione una fase aplicable. Complete la inspección inicial antes de avanzar. No use otra operación/fase para evitar un bloqueo.</p>
 <p>Compruebe confirmaciones de Save Job Data y Save Material Lot. Registre lotes iniciales con Material issue at job start y reemplazos con Material change. Datos y lotes permanecen entre fases/sesiones hasta cambiarlos y guardarlos. Distinga filas por nombre además del número, especialmente lotes internos/de proveedor. Revise Current lot después.</p>
@@ -1579,6 +1662,7 @@
 </ol>
 <p>End Inspection abre el formulario sin bloqueo activo; no cancela borradores. El registro indica que el operador terminó la inspección y el motivo indicado; las lecturas parciales no se presentan como causa de falla. Siga el procedimiento separado de producto no conforme; el programa no autoriza liberar producto. Refresh Lock Status consulta al servidor; Reset Unlock Form borra el formulario, no el bloqueo. Investigue cualquier rechazo.</p>
 <p>Una inspección fallida queda pendiente para repetir inmediatamente al resolver el problema. Use el Machine Counter actual aunque no cambió; no espere el próximo conteo. Una repetición aprobada restablece el calendario normal. Los elementos ajenos a la falla mantienen sus propias frecuencias.</p>
+<p>En el formulario de final manual el botón se llama End Inspection as Failed; con bloqueo activo se llama End Failed Inspection. Use el botón que aparece en ese formulario.</p>
 <h3>4. Mantener Parts &amp; Inspections</h3>
 <ol>
 <li>Abra Setup &gt; Parts &amp; Inspections. Seleccione la pieza existente en Edit Existing Part y Load Part antes de editar.</li>
@@ -1592,13 +1676,27 @@
 <p>Verifique cambios contra la fuente vigente aprobada, no una exportación o respaldo antiguo. Export Parts &amp; Inspections genera una copia; QA no importa configuración.</p>
 <p>Un mínimo pasa a partir de LSL inclusive; un máximo hasta USL inclusive; ambos extremos de un rango pasan. Mantenga precisión en los límites sin trucos adicionales. Clear reinicia el formulario sin guardar.</p>
 <p>Siga hojas y decisiones operativas confirmadas para fases. Test Polish es una operación separada. Lados/posiciones requieren lecturas propias. Una selección por lote no reduce la muestra física del atributo.</p>
+<h4>4.1 Configurar muestras y requisitos por fase</h4>
+<ol>
+<li>Seleccione Standard para un elemento sin secciones, Front / Back para esos lados, o Upper / Lower para esas secciones. Mantenga junta una variable de la fuente; no la duplique solo para nombrar secciones.</li>
+<li>Measurements / sample es la cantidad de lecturas en distintos lugares de cada pieza. Esos lugares no son piezas físicas adicionales. Para atributos permanece en uno y se registra Result por sección aplicable.</li>
+<li>En cada fase requerida marque Use e introduzca Samples / section. Es la cantidad de cada sección, no un valor que se duplica otra vez. Compare cantidades por sección, piezas totales y lecturas/resultados de Sampling summary con la fuente aprobada. Si hay varios lugares en una pieza, compruebe su agrupación dentro de esa muestra en Inspect.</li>
+<li>Configure Frequency type, Frequency, First due y Unit según esa fase. Eventos como Tool change o Start of job no son intervalos por cantidad. No copie la frecuencia In Process a todas las fases.</li>
+<li>Use Order o Move variable up/down para el orden requerido. Verifique Box/Tote/Serial en cada fase aplicable y posición requerida. Son enteros por inspección, no datos persistentes del trabajo previo.</li>
+<li>Las instrucciones deben describir la comprobación física. No repita cantidades/frecuencias en Requirement / context cuando ya aparecen por fase. Conserve métodos e instrucciones exigidos por la fuente.</li>
+<li>Pulse Save Part Inspection una vez para la configuración prevista y lea el resultado. El guardado es completo o ninguno; ante error corrija lo indicado y recargue para comprobar lo almacenado. Una pantalla sin guardar no demuestra el plan vigente.</li>
+</ol>
+<figure class="sop-figure"><img src="/sop-images/part-load.jpg" alt="Cargue la pieza existente prevista antes de editarla." loading="lazy"><figcaption>Figura 1. Cargue la pieza existente prevista antes de editarla.</figcaption></figure>
+<figure class="sop-figure"><img src="/sop-images/variable-phases.jpg" alt="Muestras, totales y frecuencias por fase. Compare con la fuente aprobada, no con estas cantidades de entrenamiento." loading="lazy"><figcaption>Figura 2. Muestras, totales y frecuencias por fase. Compare con la fuente aprobada, no con estas cantidades de entrenamiento.</figcaption></figure>
 <h3>5. Mantener Users y Machines</h3>
 <p>En Users, expanda el grupo del nivel de acceso y seleccione una cuenta, o New User. Introduzca usuario, nivel disponible, turno y grupos permitidos. Save User y verifique. Asigne solamente niveles ofrecidos a su cuenta. Reset Password afecta al usuario seleccionado; comuníquelo solo a esa persona. Delete User es mantenimiento intencional, no corrección de historia. No cree cuentas compartidas ni conceda acceso ajeno al trabajo/capacitación. Export Users genera referencia; importar masivamente no es función de QA.</p>
 <p>Asigne acceso Line Tech a un operador solamente con aprobación de su supervisor. Use su cuenta personal; no comparta un usuario Line Tech para aprobar fallas.</p>
 <p>En Machines, seleccione registro o New Machine. Revise Machine ID, Description y Allowed product groups. Sin restricciones de grupo permite todos. Save Machine y compruebe la lista del operador. Seleccione Keyboard input o Serial text gauge según equipo y la velocidad serial indicada por el dispositivo. Export Machines genera referencia. Delete elimina una máquina, no el historial del trabajo.</p>
+<figure class="sop-figure"><img src="/sop-images/user-groups.jpg" alt="Usuarios agrupados por nivel. Abra el grupo y cuenta correctos." loading="lazy"><figcaption>Figura 3. Usuarios agrupados por nivel. Abra el grupo y cuenta correctos.</figcaption></figure>
 <h3>6. Seleccionar regla de deriva</h3>
 <p>En Setup &gt; Rules seleccione Global default rule set y Save Global Rule. La configuración actual usa esta regla global en todas las variables. Revise Details antes de elegir. Un cambio global puede afectar muchas piezas; la configuración de variables no ofrece otro selector de regla.</p>
 <p>Spec Limit Only evalúa especificaciones sin patrones de deriva. No Automatic Rule desactiva controles automáticos de variables medidas y no debe seleccionarse sin revisión; atributos rechazados todavía bloquean. Otras familias usan sus patrones/requisitos mostrados. No invente límites de control para una regla.</p>
+<figure class="sop-figure"><img src="/sop-images/global-rule.jpg" alt="Global default rule set se guarda por separado de la configuración del protocolo Custom Rule." loading="lazy"><figcaption>Figura 4. Global default rule set se guarda por separado de la configuración del protocolo Custom Rule.</figcaption></figure>
 <h3>7. Configurar Custom Rule</h3>
 <p>Pulse Configure en Custom Rule. Defina nombre y controles, revise resumen y pulse Save Custom Protocol:</p>
 <ol>
@@ -1622,6 +1720,15 @@
 <li>Export XLSX usa la revisión seleccionada. Compruebe filtros; Job Notes incluye notas dentro del trabajo/fechas seleccionados, también de otras fases.</li>
 </ol>
 <p>La numeración continúa por trabajo, pieza, operación y fase. Solo cuentan envíos completados y fallas terminadas explícitamente. Lecturas sin envío no generan completados. Una falla parcial contiene solo lecturas tomadas. Escale enlaces ausentes; no reconstruya por hora.</p>
+<h4>8.1 Corregir lectura, contador o lote guardado</h4>
+<ol>
+<li>Cargue el trabajo exacto y abra Details. Confirme usuario/fecha, operación, fase, variable y muestra/posición antes de editar.</li>
+<li>Cambie solo el valor o campo de fase disponible de la fila prevista y pulse Save en esa fila. Introduzca el motivo real cuando se solicite. Espere Inspection entry updated y compruebe la lectura recargada. No transforme una falla real en supuesto error de entrada.</li>
+<li>Para Machine Counter de una inspección completada en Ledger Details, corrija el contador, pulse su Save e indique el motivo. Verifique Machine Counter updated. Para avisos fallidos o desde Inspect &gt; Job History, use Edit Machine Count, Correct Machine Count, Reason for correction y Save Count.</li>
+<li>Para un lote, encuentre su registro de materiales y pulse Edit Lot. Siga los campos de corrección, indique motivo y verifique lote/historia guardados. No cambie la identidad del material ni cree otra entrega para ocultar un registro incorrecto.</li>
+<li>Si se rechaza o falta un registro/enlace, lea el error y escale. No invente completados ni cambie registros ajenos; no guarde repetidamente sin revisar el estado actual.</li>
+</ol>
+<figure class="sop-figure"><img src="/sop-images/ledger-filters.jpg" alt="Filtros comunes. Ejecute el informe después de modificarlos." loading="lazy"><figcaption>Figura 5. Filtros comunes. Ejecute el informe después de modificarlos.</figcaption></figure>
 <h3>9. Data &gt; Part Quality</h3>
 <p>Introduzca Part y opcional Job, Operation, Phase, Machine, Shift y fechas; Load Summary. Revise totales finalizados y variables en orden. Find variable filtra tabla.</p>
 <p>Seleccione fila o Variable para sus fallas. Revise fase, lecturas, violación, categoría, detalles, acción, notas, trabajo, máquina, contador y operador. Previous/Next muestra más fallas de esa variable, no todas las del sistema.</p>
@@ -1631,6 +1738,7 @@
 <p>Individuals y Run Chart muestran lecturas ordenadas. Moving Range muestra cambios adyacentes; Histogram distribución; Control / Spec Limits límites. La leyenda indica normal, WATCH amarillo y medición fallida roja. Un punto rojo no significa falla de todas las lecturas.</p>
 <p>Job Capability muestra mínimo, máximo, promedio, desviación e índices Cp/Cpk/Pp/Ppk disponibles. Panel de inspección y Ledger incluyen lecturas entre fases/máquinas del mismo trabajo/operación/variable. Fallas reales permanecen; borradores sin envío no son datos completados. Compare filtros y límites iguales.</p>
 <p>Cp/Cpk usan variación interna; Pp/Ppk variación global. Límites ausentes, pocos datos, variación cero o límites distintos por fase pueden dejar índices vacíos. Una especificación unilateral permite Cpk/Ppk, no Cp/Pp bilaterales. Índices no son veredicto global ni autorización de liberar producto; revise estabilidad y proceso.</p>
+<figure class="sop-figure"><img src="/sop-images/chart-report.jpg" alt="Informe de lecturas individuales de entrenamiento con límites configurados. Consulte cada punto con el cursor en el programa." loading="lazy"><figcaption>Figura 6. Informe de lecturas individuales de entrenamiento con límites configurados. Consulte cada punto con el cursor en el programa.</figcaption></figure>
 <h3>11. Top Issues y exportaciones</h3>
 <p>En Data &gt; Top Issues seleccione filtros disponibles de pieza/trabajo/máquina/turno/variable/fechas y cantidad, luego Run Top Issues. Úselo para eventos fuera de especificación o atributos rechazados repetidos. Excluye Custom WATCH y correcciones User Error. Revise motivos en Ledger o Part Quality.</p>
 <p>Ledger &gt; Export XLSX contiene detalles de las inspecciones y Job Notes.</p>
@@ -1642,9 +1750,35 @@
 <li>Autor, nota y fecha originales no cambian. Aquí no se editan ni borran respuestas. El operador ve la respuesta bajo la nota en Inspect &gt; Job History al cargar nuevamente el historial, incluso después de enviar una inspección. No aparece automáticamente en una pantalla sin actualizar.</li>
 </ol>
 <p>Las notas no reemplazan Cause details ni Action taken de la falla. Responder no libera un bloqueo, corrige una lectura ni completa una inspección.</p>
+<figure class="sop-figure"><img src="/sop-images/admin-note-reply.jpg" alt="Lea la nota y respuestas anteriores. La respuesta del ejemplo todavía no se envió." loading="lazy"><figcaption>Figura 7. Lea la nota y respuestas anteriores. La respuesta del ejemplo todavía no se envió.</figcaption></figure>
 <h3>13. Revisar Change History</h3>
 <p>Abra Admin &gt; Change History. Filtre Search, Changed by, Area, Part, From o To y pulse Show Changes. Revise quién guardó, cuándo, qué cambió y los valores anteriores/nuevos disponibles. Previous/Next muestra más entradas; Export CSV exporta resultados seleccionados. Las importaciones aparecen resumidas. La vista es de solo lectura y no deshace cambios. Ediciones sin guardar no se registran.</p>
-<h3>14. Guardar, escalar y salir</h3>
+<h3>14. Crear COA de Ethicon</h3>
+<ol>
+<li>Abra Data &gt; Cert y seleccione Ethicon COA en Cert type.</li>
+<li>Seleccione COA family: CE / QF-E112 o TP / QF-E113, según corresponda.</li>
+<li>En Ethicon shipment workbook seleccione el archivo aprobado del envío; en Bihler shipment master seleccione el maestro correspondiente. No use un archivo antiguo de nombre parecido.</li>
+<li>Pulse Preview COAs y revise grupos Ready y Blocked.</li>
+<li>Compare Part / Wire, Job, cantidad de Shipment, PO / Date, In Process Data y Messages con el envío.</li>
+<li>Para un grupo Blocked, lea el mensaje y solicite a QA o System Manager que resuelva la información faltante/incompatible. No sustituya trabajo, lote o medición para habilitar Generate.</li>
+<li>Pulse Generate en el grupo Ready previsto. Espere confirmación y descarga.</li>
+<li>Abra el libro descargado y compruebe formulario/familia, pieza, trabajo, lote de alambre, cantidad, orden de compra, fecha y resultados. Resuelva diferencias antes de utilizarlo.</li>
+</ol>
+<p>Este nivel permite cargar archivos de certificados. Eso no autoriza importar ni cambiar configuración. Generar un archivo no libera producto ni sustituye las aprobaciones de la organización. Producto fallido o desechado no se vuelve aceptable por generar un certificado. No deduzca la selección de datos del certificado a partir de un informe general de Charts o Job Capability.</p>
+<figure class="sop-figure"><img src="/sop-images/cert-ethicon.jpg" alt="Entradas de COA Ethicon y Preview COAs. Seleccione familia y ambos archivos correctos." loading="lazy"><figcaption>Figura 8. Entradas de COA Ethicon y Preview COAs. Seleccione familia y ambos archivos correctos.</figcaption></figure>
+<h3>15. Crear certificados Weld Pin</h3>
+<ol>
+<li>En Data &gt; Cert seleccione Weld Pin Cert.</li>
+<li>Seleccione el Weld Pin request workbook aprobado y el Full-job Keyence CSV correspondiente.</li>
+<li>Pulse Preview Weld Pin Cert.</li>
+<li>Compare cada Box / Lot, Tote, Quantity, Keyence Set, Delta E y Message con los archivos de solicitud/medición.</li>
+<li>Resuelva cajas Blocked con QA. No elimine una caja requerida solo para habilitar la generación.</li>
+<li>Cuando las cajas seleccionadas estén Ready, pulse Generate Weld Pin Cert. Espere confirmación y descarga.</li>
+<li>Abra el libro y compruebe solicitud/cliente, cajas, lotes, cantidades y resultados antes de utilizarlo.</li>
+</ol>
+<p>Si un archivo se rechaza, lea el error y obtenga el archivo correcto. No modifique datos controlados o mediciones para forzar la aprobación de la vista previa.</p>
+<figure class="sop-figure"><img src="/sop-images/cert-weld-pin.jpg" alt="Solicitud Weld Pin y Keyence del trabajo completo. Revise Preview antes de generar." loading="lazy"><figcaption>Figura 9. Solicitud Weld Pin y Keyence del trabajo completo. Revise Preview antes de generar.</figcaption></figure>
+<h3>16. Guardar, escalar y salir</h3>
 <p>Lea confirmaciones. Informe problemas con trabajo, pieza, operación, fase, inspección, elemento, valor real, hora y mensaje. Lecturas pendientes/sin conexión no son inspecciones enviadas. No borre historia, invente datos ni cambie límites para evitar fallas.</p>
 <p>Antes de entregar, guarde notas/correcciones e informe problemas pendientes. Pulse Sign Out al terminar.</p>
 <p>Actualizar el navegador o reiniciar normalmente el servidor conserva una sesión válida. Si aparece Sign In Required, introduzca su contraseña en ese cuadro. Las entradas actuales permanecen en pantalla. Repita la acción interrumpida después de entrar; no se repite automáticamente un guardado o envío fallido. No actualice ni cierre sesión para quitar el cuadro y arriesgar trabajo sin guardar.</p>

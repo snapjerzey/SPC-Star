@@ -16,6 +16,16 @@ Prepared December 4, 2026.
 - Include the approved identifier phase-coverage corrections in the private update workbook.
 - Synchronize the role SOPs, README and IT reference with the current workflows.
 
+## Illustrated SOPs - Package Revision 2
+
+The December 4 revision 2 package adds screenshots to the existing Operator,
+Line Tech and QA SOPs in English and Spanish, with six matching Word copies.
+The QA guide explains the QA - Read only restrictions and certificate exception.
+QA - Read Only and System Manager guides are separate reference documents, not
+additional choices in the application. Screenshots use fictitious training data.
+See the [SOP library](sops/README.md) for the sources, reference copies and checks.
+The software version remains 1.4.10; the updater and installation method are unchanged.
+
 ## Pilot Update
 
 The USB package uses the unchanged, previously successful Windows-service updater.

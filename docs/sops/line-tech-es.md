@@ -72,6 +72,8 @@ Estas categorías no permiten Clear Lock. Sin bloqueo activo, use End Inspection
 
 El Line Tech introduce detalles y aprueba la falla. Un operador solo puede hacerlo con acceso Line Tech aprobado por su supervisor y asignado a su cuenta. Después de resolver el problema, repita inmediatamente con el Machine Counter actual, incluso el mismo conteo. La repetición queda pendiente hasta completar una inspección aprobada; otros elementos conservan sus frecuencias.
 
+En el formulario de final manual el botón se llama End Inspection as Failed; con bloqueo activo se llama End Failed Inspection. Use el botón que aparece en ese formulario.
+
 ## 8. Verificar envío y numeración
 
 El operador completa lo requerido, pulsa Submit Inspection y comprueba confirmación de éxito. Si no se confirma, deténgase y solicite a QA revisar el estado guardado. Lecturas individuales no equivalen a inspección enviada.

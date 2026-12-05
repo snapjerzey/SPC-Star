@@ -20,14 +20,15 @@ test('all six role/language SOPs include current correction, failure, entry, and
     assert.ok(!body.includes('The lock-clear record becomes part of the job history'));
     assert.ok(!body.includes('El registro de liberación del bloqueo pasa a formar parte'));
     assert.ok(!body.includes('método de medición, deriva del proceso u otra causa'));
-    assert.doesNotMatch(body, /Archon|System Manager|system administrator/i, `${id}: private account/access details`);
+    assert.doesNotMatch(body, /Archon/i, `${id}: private account details`);
     if (!id.startsWith('qaSop')) {
+      assert.doesNotMatch(body, /System Manager|system administrator/i, `${id}: production role scope`);
       assert.doesNotMatch(body, /Data &gt; (?:Ledger|Part Quality|Charts|Top Issues)|Export XLSX|Edit Lot/i, `${id}: no reporting permissions for production roles`);
       assert.ok(body.includes('Job History'), `${id}: inspection-side notes and responses`);
     }
     if (id === 'sopEnglishBody' || id === 'sopSpanishBody') {
       assert.doesNotMatch(body, /70306|Jaw Tab Center|Weld Nub|Keyence|Ledger|two or three digits|dos o tres dígitos/);
-      const words = body.replace(/<[^>]*>/g, ' ').trim().split(/\s+/).length;
+      const words = body.replace(/<figure[\s\S]*?<\/figure>/g, '').replace(/<[^>]*>/g, ' ').trim().split(/\s+/).length;
       assert.ok(words >= 800 && words < 2400, `${id}: provide a complete, readable walkthrough`);
       assert.doesNotMatch(body, /Ledger|Setup &gt; History/i, `${id}: operators do not have Data reporting access`);
       for (const term of ['Sign In', 'Load', 'Save Job Data', 'Machine Counter', 'Box #', 'Accept', 'Reject', 'Submit Inspection', 'Save Material Lot', 'Submit Note', 'Sign Out']) {
@@ -48,12 +49,50 @@ test('all six role/language SOPs include current correction, failure, entry, and
   }
 });
 
-test('all role/language SOPs omit certificate workflows for this update', () => {
+test('QA includes the read-only Cert exception without adding certificate workflows to production SOPs', () => {
   for (const id of sections) {
     const start = html.indexOf(`<div id="${id}"`);
     const body = html.slice(start, html.indexOf('</div>', start));
-    assert.doesNotMatch(body, /Weld Pin|Keyence|Preview COAs|QF-E11[23]|certificat|certificad/i, id);
+    if (id.startsWith('qaSop')) {
+      assert.match(body, /QA - Read only:/, id);
+      assert.match(body, /Data &gt; Cert/, id);
+      assert.match(body, /cannot enter inspections|No puede introducir inspecciones/, id);
+      assert.match(body, /require regular QA access|requieren acceso QA regular/, id);
+      for (const term of ['Preview COAs', 'Preview Weld Pin Cert', 'Generate Weld Pin Cert']) {
+        assert.ok(body.includes(term), `${id}: missing certificate instruction ${term}`);
+      }
+    } else {
+      assert.doesNotMatch(body, /Weld Pin|Keyence|Preview COAs|QF-E11[23]|certificat|certificad/i, id);
+    }
   }
+});
+
+test('each in-app role and language includes its reviewed screenshots and packaged image files', () => {
+  const counts = [8, 8, 4, 4, 9, 9];
+  for (const [index, id] of sections.entries()) {
+    const start = html.indexOf(`<div id="${id}"`);
+    const body = html.slice(start, html.indexOf('</div>', start));
+    const images = [...body.matchAll(/<img src="\/sop-images\/([^"]+)" alt="([^"]+)" loading="lazy">/g)];
+    assert.equal(images.length, counts[index], id);
+    assert.equal((body.match(/<figcaption>/g) || []).length, counts[index], id);
+    for (const [, filename, alt] of images) {
+      assert.ok(alt.length > 20, `${id}: meaningful screenshot description`);
+      const served = fs.readFileSync(new URL(`../../src/SPCStar.Api/wwwroot/sop-images/${filename}`, import.meta.url));
+      const reviewed = fs.readFileSync(new URL(`../../docs/sops/images/${filename}`, import.meta.url));
+      assert.deepEqual(served, reviewed, `${id}: screenshot differs from reviewed original`);
+    }
+  }
+});
+
+test('the software offers only Operator, Line Tech and QA SOP choices', () => {
+  const actions = html.match(/<div class="login-sop-actions">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(actions, 'SOP choices exist');
+  assert.deepEqual([...actions.matchAll(/<button id="([^"]+)"[^>]*>([^<]+)<\/button>/g)]
+    .map(match => [match[1], match[2]]), [
+    ['showGettingStartedButton', 'Operator SOP'],
+    ['showLineTechSopButton', 'Line Tech SOP'],
+    ['showQaSopButton', 'QA SOP']
+  ]);
 });
 
 test('all role SOPs explain persistent lots, phase sequencing and submission confirmation', () => {

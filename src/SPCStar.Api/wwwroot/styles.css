@@ -1371,6 +1371,22 @@ button.setup-nav-button:hover:not(:disabled) {
 .sop-body h3 {
   margin: 8px 0 0;
 }
+.sop-body h4 { margin: 8px 0 0; }
+.sop-body > * { min-width: 0; }
+.sop-figure { margin: 12px 0 18px; }
+.sop-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.sop-figure figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.4;
+}
 .sop-body p {
   margin-bottom: 2px;
 }

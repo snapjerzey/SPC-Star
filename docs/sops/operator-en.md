@@ -98,6 +98,8 @@ After resolving the problem, repeat the failed inspection immediately at the cur
 
 If the inspection has genuinely failed but no lock is open, the red End Inspection button opens the same failure form. Have the Line Tech enter the details and sign off as above. This records a failure; it is not a cancel or pause button.
 
+On the manual End Inspection form, the final button is labeled End Inspection as Failed. For an active lock, it is End Failed Inspection. Use the label shown on the form.
+
 ## 10. Submit and verify
 
 1. Check Machine Counter, Box # when required, saved job data/materials and every required sample.
@@ -114,6 +116,8 @@ Trend shows saved job readings for the selected variable. Select the variable an
 Use the Note field on the inspection screen and click Submit Note. Check the save confirmation. Notes remain associated with the job across phases and can explain adjustments, repairs or concerns. Ask QA to review saved records when needed. Notes do not replace the failure form's cause and action fields.
 
 Read notes and responses in Job History on the Inspect screen. A note with a new response moves to the top when Job History is loaded again, including after submitting an inspection. The original note keeps its author and date; the response shows who replied and when. Replies do not appear automatically while you leave the screen unchanged. Reload the job when no inspection entry is in progress to check for responses. Operators do not have access to the separate Data reporting tabs.
+
+If you need to answer a response, post a new Note with the job context. Operators do not have the central Admin Reply control.
 
 ## 12. Handoff, connection problems and sign out
 

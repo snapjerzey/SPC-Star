@@ -10,7 +10,9 @@ Inspect is the production-entry screen. Setup provides Parts & Inspections, User
 
 QA can export information. Data and configuration imports are not available to QA.
 
-Admin provides Notes and Change History for QA. QA - Read only can view and export Data but cannot edit inspection records, maintain setup, or post responses in Admin > Notes. The maintenance and correction steps below require regular QA access.
+Admin provides Notes and Change History for QA.
+
+QA - Read only: You can view and export Data and create certs in Data > Cert. You cannot enter inspections, change saved records, maintain setup, import data or configuration, or respond in Admin > Notes. The setup, correction and signoff steps below require regular QA access.
 
 ## 2. Review an inspection with an operator
 
@@ -41,6 +43,8 @@ End Inspection opens the failure form when no lock is active. It is not a cancel
 
 A failed inspection remains due for an immediate repeat after resolving the problem. Use the current Machine Counter, even if unchanged; do not wait for the next scheduled count. A successful repeat restores the normal schedule. Checks not involved in the failed inspection keep their own frequencies.
 
+On the manual End Inspection form, the final button is labeled End Inspection as Failed. For an active lock, it is End Failed Inspection. Use the label shown on the form.
+
 ## 4. Maintain Parts & Inspections
 
 1. Open Setup > Parts & Inspections. Choose the existing part under Edit Existing Part and Load Part before editing.
@@ -56,6 +60,17 @@ Verify changes against the current approved source, not an old setup export or b
 A minimum-only reading passes at or above LSL; a maximum-only reading passes at or below USL; two-sided readings at either limit pass. Preserve limit decimals rather than adding precision workarounds. Clear resets the setup form without saving.
 
 Follow source sheets and confirmed operating decisions for phases. Test Polish is a separate operation. Multiple sides/locations need their own readings. One attribute lot choice does not reduce the physical sample requirement.
+
+### 4.1 Set sampling and phase requirements
+
+1. Choose Standard for an unsectioned item, Front / Back for two named sides, or Upper / Lower for those named sections. Keep one source variable together; do not duplicate it merely to label its sections.
+2. Set Measurements / sample to the number of readings taken at different places on each piece. Do not count those places as additional physical pieces. For an attribute, the control remains one and the screen collects a Result for each applicable section.
+3. For each required phase, check Use and enter Samples / section. This is the quantity in each named section, not a number to double again. Compare the Sampling summary's section quantities, total pieces and total readings/results with the approved source. If the source describes several measurements on one piece, confirm the operator screen groups those places within that sample.
+4. Choose Frequency type, Frequency, First due and Unit according to that phase's approved requirement. Event requirements such as Tool change or Start of job are not quantity intervals. Do not copy an In Process frequency into every phase.
+5. Use Order or Move variable up/down to put items in the required inspection order. Verify Box/Tote/Serial in every applicable phase and at the required position. These identifiers are whole-number, per-inspection entries, not persistent upstream job data.
+6. Keep operator instructions focused on the physical check. Do not duplicate sample quantities or frequencies in Requirement / context when the phase-specific display already states them. Preserve source-required methods and instructions.
+7. Click Save Part Inspection once for the intended configuration. Read the result. The save is all-or-nothing; after an error, correct the reported fields and reload to verify the saved state. Do not assume an unsaved screen represents the stored plan.
+
 
 ## 5. Maintain Users and Machines
 
@@ -98,6 +113,15 @@ Ledger, Part Quality, Charts and Top Issues use the same filters: Part, Job, Ope
 
 Numbering continues by job, part, operation and phase across sign-ins. Only submitted completions and explicitly ended failures count. Unsubmitted readings cannot become invented completions. Partial failures contain only readings actually taken. Escalate missing links; do not reconstruct them from timestamps.
 
+### 8.1 Correct a saved reading, counter or material lot
+
+1. Load the exact job and open the relevant Details. Verify the saved user/time, operation, phase, variable and sample/location before selecting an edit.
+2. For a reading, change only the intended value or available phase field and click that row's Save. Enter the factual reason in the prompt. Wait for Inspection entry updated, then review the reloaded value. Do not rewrite a genuine production failure as an entry mistake.
+3. For a completed inspection's Machine Counter in Ledger Details, change the counter, click its Save and provide the reason. Verify Machine Counter updated and the refreshed record. For failed notices or the inspection-side workflow, use Edit Machine Count in Inspect > Job History, enter Correct Machine Count and Reason for correction, then Save Count.
+4. For a material lot, locate its material-history entry and choose Edit Lot. Follow its correction prompts, provide the reason and verify the saved lot and history. Do not change a material's part identity or create a replacement issue to conceal an incorrect saved entry.
+5. If an edit is rejected or a record/link is missing, read the error and escalate. Do not invent a new completion, change unrelated records, or repeatedly save without checking the current state.
+
+
 ## 9. Data > Part Quality
 
 Enter Part and optional Job, Operation, Phase, Machine, Shift and dates, then Load Summary. Read finalized-inspection totals and variable rows in inspection order. Find variable narrows the table.
@@ -135,7 +159,32 @@ Notes do not replace failure Cause details or Action taken. A response provides 
 
 Open Admin > Change History. Filter by Search, Changed by, Area, Part, From or To, then click Show Changes. Review who saved the change, when, what was changed and the old/new values where provided. Use Previous/Next for more entries or Export CSV for the selected results. Imports appear as summary entries. This view is read-only; it does not undo changes. Unsaved form edits are not logged.
 
-## 14. Save, escalate and sign out
+## 14. Create Ethicon COAs
+
+1. Open Data > Cert. Choose Ethicon COA under Cert type.
+2. Choose the correct COA family: CE / QF-E112 or TP / QF-E113.
+3. Under Ethicon shipment workbook, choose the approved shipment file. Under Bihler shipment master, choose the matching master file. Use the files for the shipment being certified, not an older file with a similar name.
+4. Click Preview COAs. Read the counts of Ready and Blocked groups.
+5. For each group, compare Part / Wire, Job, Shipment quantity, PO / Date, available In Process Data and Messages with the shipment records.
+6. If a group is Blocked, read its message and ask QA or a System Manager to resolve the missing or inconsistent information. Do not substitute another job, wire lot or measurement to enable Generate.
+7. Click Generate on the intended Ready group. Wait for the generated-file message and download.
+8. Open the downloaded workbook. Confirm the customer form/family, part, job, wire shipment, quantity, purchase order, date and reported results against the intended shipment. Resolve discrepancies before using the cert.
+
+Certificate file uploads are allowed for this role. They are inputs to the cert workflow, not permission to import or change SPC-Star setup. Certificate preparation does not itself release product or replace your organization's approval requirements. Failed or scrapped product is not made acceptable by generating a file. Do not infer a cert's data selection from a general Charts or Job Capability report.
+
+## 15. Create Weld Pin certs
+
+1. In Data > Cert, choose Weld Pin Cert.
+2. Choose the approved Weld Pin request workbook and its matching Full-job Keyence CSV.
+3. Click Preview Weld Pin Cert.
+4. Compare every selected Box / Lot, Tote, Quantity, Keyence Set, Delta E result and Message with the request and measurement records.
+5. Resolve any Blocked box with QA. Generation remains unavailable while a selected box is blocked; do not remove a required box simply to obtain a cert.
+6. When the selected boxes are Ready, click Generate Weld Pin Cert. Wait for the generated-file message and download.
+7. Open the workbook and check the customer/request information, selected boxes, lots, quantities and reported results before using it.
+
+If files are rejected, read the error and obtain the correct source file. Do not alter a controlled shipment file or measurement to force the preview to pass.
+
+## 16. Save, escalate and sign out
 
 Read every save confirmation. Escalate problems with job, part, operation, phase, inspection number, item, actual value, time and message. Pending/offline readings are not submitted inspections. Do not delete history, invent entries or change specs to bypass a failure.
 

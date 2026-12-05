@@ -72,6 +72,8 @@ Clear Lock is unavailable for these categories. If there is no active lock but t
 
 The Line Tech enters the failure details and signs off. An operator may do this only with supervisor-approved Line Tech access assigned to their account. After the problem is resolved, repeat immediately using the current Machine Counter, including the same count as the failure. The repeat remains due until a successful inspection; unrelated items retain their own frequencies.
 
+On the manual End Inspection form, the final button is labeled End Inspection as Failed. For an active lock, it is End Failed Inspection. Use the label shown on the form.
+
 ## 8. Verify submission and numbering
 
 Have the operator finish required entries, click Submit Inspection and check the success message. If success is not confirmed, stop and ask QA to check the saved status. Saved individual readings are not a submitted inspection.

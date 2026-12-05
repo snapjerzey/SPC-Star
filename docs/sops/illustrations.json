@@ -1,0 +1,211 @@
+{
+  "figures": {
+    "operator": {
+      "1": [
+        "sign-in"
+      ],
+      "2": [
+        "load-job"
+      ],
+      "3": [
+        "materials"
+      ],
+      "6": [
+        "front-back",
+        "sample-places"
+      ],
+      "8": [
+        "user-error"
+      ],
+      "9": [
+        "failure-signoff"
+      ],
+      "11": [
+        "note-response"
+      ]
+    },
+    "line-tech": {
+      "2": [
+        "load-job"
+      ],
+      "6": [
+        "user-error"
+      ],
+      "7": [
+        "failure-signoff"
+      ],
+      "9": [
+        "note-response"
+      ]
+    },
+    "qa": {
+      "4": [
+        "part-load",
+        "variable-phases"
+      ],
+      "5": [
+        "user-groups"
+      ],
+      "6": [
+        "global-rule"
+      ],
+      "8": [
+        "ledger-filters"
+      ],
+      "10": [
+        "chart-report"
+      ],
+      "12": [
+        "admin-note-reply"
+      ],
+      "14": [
+        "cert-ethicon"
+      ],
+      "15": [
+        "cert-weld-pin"
+      ]
+    },
+    "qa-read-only": {
+      "1": [
+        "read-only-navigation"
+      ],
+      "2": [
+        "ledger-filters"
+      ],
+      "5": [
+        "chart-report"
+      ],
+      "6": [
+        "cert-ethicon"
+      ],
+      "7": [
+        "cert-weld-pin"
+      ]
+    },
+    "system-manager": {
+      "3": [
+        "database-backup"
+      ],
+      "4": [
+        "parts-import"
+      ],
+      "5": [
+        "user-import"
+      ],
+      "6": [
+        "user-access"
+      ],
+      "8": [
+        "archive-confirm"
+      ],
+      "9": [
+        "database-clear"
+      ],
+      "10": [
+        "database-restore"
+      ]
+    }
+  },
+  "captions": {
+    "sign-in": [
+      "Sign-in fields and SOP access. Choose your actual shift.",
+      "Campos de acceso y SOP. Seleccione el turno real."
+    ],
+    "load-job": [
+      "Check the existing job, fixed part, machine, operation and selected phase before loading.",
+      "Compruebe trabajo, pieza asignada, máquina, operación y fase antes de cargar."
+    ],
+    "materials": [
+      "Initial material issue before saving. Current lot must show the saved lot afterward.",
+      "Entrega inicial antes de guardar. Current lot debe mostrar después el lote guardado."
+    ],
+    "front-back": [
+      "One variable with separate Front and Back samples. Complete every required section; these blank fields are not a submitted inspection.",
+      "Una variable con muestras Front y Back separadas. Complete cada sección; estos campos vacíos no son una inspección enviada."
+    ],
+    "sample-places": [
+      "Multiple places grouped inside each physical sample and named section.",
+      "Varios lugares agrupados dentro de cada muestra física y sección."
+    ],
+    "user-error": [
+      "Own-entry User Error correction uses Clear Lock without another password.",
+      "User Error propio usa Clear Lock sin otra contraseña."
+    ],
+    "failure-signoff": [
+      "Manual End Inspection form. Cause/action and authorized signoff are required; the password is intentionally blank in this example.",
+      "Formulario de final manual. Requiere causa/acción y aprobación autorizada; la contraseña se deja vacía en el ejemplo."
+    ],
+    "note-response": [
+      "The original note retains its author; the response has its own author and time.",
+      "La nota conserva su autor; la respuesta muestra autor y fecha propios."
+    ],
+    "part-load": [
+      "Load the intended existing part before editing its configuration.",
+      "Cargue la pieza existente prevista antes de editarla."
+    ],
+    "variable-phases": [
+      "Phase-specific samples, totals and frequency controls. Verify them against the approved source, not these training quantities.",
+      "Muestras, totales y frecuencias por fase. Compare con la fuente aprobada, no con estas cantidades de entrenamiento."
+    ],
+    "user-groups": [
+      "Users are organized by access level. Open the intended group and account.",
+      "Usuarios agrupados por nivel. Abra el grupo y cuenta correctos."
+    ],
+    "global-rule": [
+      "The Global default rule set is saved separately from the Custom Rule protocol settings.",
+      "Global default rule set se guarda por separado de la configuración del protocolo Custom Rule."
+    ],
+    "ledger-filters": [
+      "Common reporting filters. Run the selected report after changing them.",
+      "Filtros comunes. Ejecute el informe después de modificarlos."
+    ],
+    "chart-report": [
+      "A report of individual training readings with configured limits. Hover over a point in the software for its details.",
+      "Informe de lecturas individuales de entrenamiento con límites configurados. Consulte cada punto con el cursor en el programa."
+    ],
+    "admin-note-reply": [
+      "Read the note and previous replies before sending a response. The example response has not been sent.",
+      "Lea la nota y respuestas anteriores. La respuesta del ejemplo todavía no se envió."
+    ],
+    "cert-ethicon": [
+      "Ethicon COA inputs and Preview COAs. Select the correct family and both shipment files.",
+      "Entradas de COA Ethicon y Preview COAs. Seleccione familia y ambos archivos correctos."
+    ],
+    "cert-weld-pin": [
+      "Weld Pin request and full-job Keyence inputs. Preview before generating.",
+      "Solicitud Weld Pin y Keyence del trabajo completo. Revise Preview antes de generar."
+    ],
+    "read-only-navigation": [
+      "QA - Read only has Data reporting and Cert, not Inspect, Setup or Admin.",
+      "QA - Read only ofrece Data y Cert, no Inspect, Setup ni Admin."
+    ],
+    "database-backup": [
+      "Create Backup returns a database filename, server path and download link after success.",
+      "Create Backup devuelve nombre, ruta del servidor y enlace de descarga después del éxito."
+    ],
+    "parts-import": [
+      "Only System Managers have the parts/inspections import controls.",
+      "Solo System Manager tiene controles de importación de piezas/inspecciones."
+    ],
+    "user-import": [
+      "User-permissions import is separate from Export Users and normal account editing.",
+      "Importar permisos es distinto de Export Users y editar cuentas normalmente."
+    ],
+    "user-access": [
+      "System Manager account editor. No account is created by this blank example.",
+      "Editor de cuentas de System Manager. Este ejemplo vacío no crea una cuenta."
+    ],
+    "archive-confirm": [
+      "Archive confirmation controls appear after Preview Archive. Creating an archive removes matching live history.",
+      "Confirmación después de Preview Archive. Crear el archivo elimina historia activa coincidente."
+    ],
+    "database-clear": [
+      "Clear History Data is a destructive maintenance action, not a normal inspection or update step.",
+      "Clear History Data es mantenimiento destructivo, no un paso normal de inspección o actualización."
+    ],
+    "database-restore": [
+      "Restore Latest Backup selects the newest server backup; it does not offer a file chooser.",
+      "Restore Latest Backup elige el respaldo más reciente del servidor; no ofrece selector de archivo."
+    ]
+  }
+}

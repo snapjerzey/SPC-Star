@@ -98,6 +98,8 @@ Después de resolver el problema, repita la inspección inmediatamente con el Ma
 
 Si realmente falló pero no hay bloqueo abierto, End Inspection rojo abre el mismo formulario. El Line Tech introduce los detalles y aprueba como se indicó. Registra una falla; no sirve para cancelar o pausar.
 
+En el formulario de final manual el botón se llama End Inspection as Failed; con bloqueo activo se llama End Failed Inspection. Use el botón que aparece en ese formulario.
+
 ## 10. Enviar y verificar
 
 1. Revise Machine Counter, Box # cuando corresponda, datos/lotes guardados y todas las muestras.
@@ -114,6 +116,8 @@ Trend muestra lecturas guardadas del trabajo para la variable seleccionada. Elij
 Use el campo Note de la pantalla de inspección y pulse Submit Note. Compruebe la confirmación. Las notas permanecen asociadas al trabajo entre fases y explican ajustes, reparaciones o problemas. Solicite a QA revisar registros guardados cuando haga falta. No sustituyen causa y acción en el formulario de falla.
 
 Lea notas y respuestas en Job History de Inspect. Una nota con respuesta nueva pasa al principio cuando se carga nuevamente Job History, incluso después de enviar una inspección. La nota conserva autor y fecha; la respuesta muestra quién respondió y cuándo. Las respuestas no aparecen automáticamente mientras la pantalla permanece sin actualizar. Recargue el trabajo cuando no esté introduciendo una inspección para revisar respuestas. Los operadores no tienen acceso a las pestañas de informes de Data.
+
+Para responder a una aclaración, publique una nueva Note con el contexto del trabajo. Operator no tiene el control Reply central de Admin.
 
 ## 12. Relevo, conexión y salida
 
